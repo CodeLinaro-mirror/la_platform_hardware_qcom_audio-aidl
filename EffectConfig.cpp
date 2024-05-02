@@ -12,6 +12,13 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * 
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <optional>
@@ -24,9 +31,9 @@
 
 #include "effectFactory-impl/EffectConfig.h"
 
-#ifdef __ANDROID_APEX__
+/*#ifdef __ANDROID_APEX__
 #include <android/apexsupport.h>
-#endif
+#endif*/
 
 using aidl::android::media::audio::common::AudioSource;
 using aidl::android::media::audio::common::AudioStreamType;
@@ -92,7 +99,7 @@ std::vector<std::reference_wrapper<const tinyxml2::XMLElement>> EffectConfig::ge
 }
 
 bool EffectConfig::resolveLibrary(const std::string& path, std::string* resolvedPath) {
-    if constexpr (__ANDROID_VENDOR_API__ >= 202404) {
+    /*if constexpr (__ANDROID_VENDOR_API__ >= 202404) {
         AApexInfo *apexInfo;
         if (AApexInfo_create(&apexInfo) == AAPEXINFO_OK) {
             std::string apexName(AApexInfo_getName(apexInfo));
@@ -107,7 +114,7 @@ bool EffectConfig::resolveLibrary(const std::string& path, std::string* resolved
         }
     } else {
         LOG(DEBUG) << __func__ << " libapexsupport is not supported";
-    }
+    }*/
 
     // If audio effects libs are not in vendor apex, locate them in kEffectLibPath
     for (auto* libraryDirectory : kEffectLibPath) {

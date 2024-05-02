@@ -28,26 +28,25 @@
          name of a library .so file on the target device.
     -->
     <libraries>
-        <library name="aecsw" path="libaecsw.so"/>
-        <library name="agc1sw" path="libagc1sw.so"/>
-        <library name="agc2sw" path="libagc2sw.so"/>
-        <library name="bassboostsw" path="libbassboostsw.so"/>
+        <library name="aecsw_qti" path="libaecsw_qti.so"/>
+        <library name="agc1sw_qti" path="libagc1sw_qti.so"/>
+        <library name="agc2sw_qti" path="libagc2sw_qti.so"/>
+        <library name="bassboostsw_qti" path="libbassboostsw_qti.so"/>
         <library name="bundle" path="libbundleaidl.so"/>
         <library name="downmix" path="libdownmixaidl.so"/>
         <library name="dynamics_processing" path="libdynamicsprocessingaidl.so"/>
-        <library name="equalizersw" path="libequalizersw.so"/>
+        <library name="equalizersw_qti" path="libequalizersw_qti.so"/>
         <library name="haptic_generator" path="libhapticgeneratoraidl.so"/>
         <library name="loudness_enhancer" path="libloudnessenhanceraidl.so"/>
-        <library name="nssw" path="libnssw.so"/>
-        <library name="env_reverbsw" path="libenvreverbsw.so"/>
+        <library name="nssw_qti" path="libnssw_qti.so"/>
+        <library name="env_reverbsw_qti" path="libenvreverbsw_qti.so"/>
         <library name="pre_processing" path="libpreprocessingaidl.so"/>
-        <library name="preset_reverbsw" path="libpresetreverbsw.so"/>
+        <library name="preset_reverbsw_qti" path="libpresetreverbsw_qti.so"/>
         <library name="reverb" path="libreverbaidl.so"/>
-        <library name="virtualizersw" path="libvirtualizersw.so"/>
+        <library name="virtualizersw_qti" path="libvirtualizersw_qti.so"/>
         <library name="visualizer" path="libvisualizeraidl.so"/>
-        <library name="volumesw" path="libvolumesw.so"/>
-        <library name="extensioneffect" path="libextensioneffect.so"/>
-        <library name="spatializersw" path="libspatializersw.so"/>
+        <library name="volumesw_qti" path="libvolumesw_qti.so"/>
+        <library name="extensioneffect_qti" path="libextensioneffect_qti.so"/>
     </libraries>
 
     <!-- list of effects to load.

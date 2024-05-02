@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #define LOG_TAG "AHAL_SoundDose"
@@ -120,7 +126,7 @@ void SoundDose::MelCallback::onNewMelValues(const std::vector<float>& mels, size
                                             size_t length,
                                             audio_port_handle_t deviceId
                                             __attribute__((__unused__)),
-                                            bool attenuated __attribute__((__unused__))) const {
+                                             bool attenuated __attribute__((__unused__))) const {
     mSoundDose.onNewMelValues(mels, offset, length, deviceId);
 }
 

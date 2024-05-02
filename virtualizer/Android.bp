@@ -15,26 +15,26 @@
  */
 
 package {
-    default_team: "trendy_team_android_media_audio_framework",
+    //default_team: "trendy_team_android_media_audio_framework",
     // See: http://go/android-license-faq
     // A large-scale-change added 'default_applicable_licenses' to import
-    // all of the 'license_kinds' from "hardware_interfaces_license"
+    // all of the 'license_kinds' from "hardware_interfaces_license2"
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
-    default_applicable_licenses: ["hardware_interfaces_license"],
+    default_applicable_licenses: ["hardware_interfaces_license2"],
 }
 
 cc_library_shared {
-    name: "libvirtualizersw",
+    name: "libvirtualizersw_qti",
     defaults: [
-        "aidlaudioeffectservice_defaults",
+        "aidlaudioeffectservice_qti",
     ],
     srcs: [
         "VirtualizerSw.cpp",
-        ":effectCommonFile",
+        ":effectCommonFile_qti",
     ],
     relative_install_path: "soundfx",
     visibility: [
-        "//hardware/interfaces/audio/aidl/default:__subpackages__",
+        "//vendor/qcom/opensource/audio-hal/primary-hal/hal-aidl/virtualizer",
     ],
 }

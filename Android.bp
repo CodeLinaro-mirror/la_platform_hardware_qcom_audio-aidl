@@ -1,15 +1,23 @@
+license {
+    name: "hardware_interfaces_license2",
+    visibility: [":__subpackages__"],
+    license_kinds: [
+        "SPDX-license-identifier-Apache-2.0",
+    ],
+}
+
 package {
-    default_team: "trendy_team_android_media_audio_framework",
+    //default_team: "trendy_team_android_media_audio_framework",
     // See: http://go/android-license-faq
     // A large-scale-change added 'default_applicable_licenses' to import
-    // all of the 'license_kinds' from "hardware_interfaces_license"
+    // all of the 'license_kinds' from "hardware_interfaces_license2"
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
-    default_applicable_licenses: ["hardware_interfaces_license"],
+    default_applicable_licenses: ["hardware_interfaces_license2"],
 }
 
 cc_defaults {
-    name: "aidlaudioservice_defaults",
+    name: "aidlaudioservice_qti",
     vendor: true,
     shared_libs: [
         "libalsautilsv2",
@@ -32,7 +40,7 @@ cc_defaults {
     ],
     header_libs: [
         "libaudio_system_headers",
-        "libaudioaidl_headers",
+        "libaudioaidl_qti_headers",
         "libxsdc-utils",
     ],
     cflags: [
@@ -41,15 +49,20 @@ cc_defaults {
 }
 
 cc_library {
-    name: "libaudioserviceexampleimpl",
+    name: "libaidlaudioservice_qti",
     defaults: [
-        "aidlaudioservice_defaults",
+        "aidlaudioservice_qti",
         "latest_android_media_audio_common_types_ndk_shared",
         "latest_android_hardware_audio_core_ndk_shared",
         "latest_android_hardware_audio_core_sounddose_ndk_shared",
         "latest_android_hardware_bluetooth_audio_ndk_shared",
     ],
+    allow_undefined_symbols: true,
+    init_rc: ["android.hardware.audio.service-aidl.qti.rc"],
     export_include_dirs: ["include"],
+    header_libs: [
+        "libaudioarch-elite_headers",
+    ],
     srcs: [
         "AidlConversionXsdc.cpp",
         "AudioPolicyConfigXmlConverter.cpp",
@@ -83,16 +96,16 @@ cc_library {
         "usb/UsbAlsaMixerControl.cpp",
     ],
     generated_sources: [
-        "audio_policy_configuration_aidl_default",
-        "audio_policy_engine_configuration_aidl_default",
+        "audio_policy_configuration_aidl_qti_default",
+        "audio_policy_engine_configuration_aidl_qti_default",
     ],
     generated_headers: [
-        "audio_policy_configuration_aidl_default",
-        "audio_policy_engine_configuration_aidl_default",
+        "audio_policy_configuration_aidl_qti_default",
+        "audio_policy_engine_configuration_aidl_qti_default",
     ],
     export_generated_headers: [
-        "audio_policy_configuration_aidl_default",
-        "audio_policy_engine_configuration_aidl_default",
+        "audio_policy_configuration_aidl_qti_default",
+        "audio_policy_engine_configuration_aidl_qti_default",
     ],
     shared_libs: [
         "android.hardware.bluetooth.audio-impl",
@@ -108,26 +121,33 @@ cc_library {
         "libaudio_aidl_conversion_common_ndk",
     ],
     cflags: [
-        "-Wall",
         "-Wextra",
-        "-Werror",
         "-Wthread-safety",
         "-DBACKEND_NDK",
+        "-fexceptions",
+        "-frtti",
     ],
 }
+//        "-Wall",
+//        "-Werror",
 
 cc_binary {
-    name: "android.hardware.audio.service-aidl.example",
+    name: "android.hardware.audio.service-aidl.qti",
     relative_install_path: "hw",
+    init_rc: ["android.hardware.audio.service-aidl.qti.rc"],
+    vintf_fragments: ["android.hardware.audio.service-aidl-qti.xml"],
     defaults: [
-        "aidlaudioservice_defaults",
+        "aidlaudioservice_qti",
         "latest_android_hardware_audio_core_sounddose_ndk_shared",
         "latest_android_hardware_audio_core_ndk_shared",
         "latest_android_hardware_bluetooth_audio_ndk_shared",
         "latest_android_media_audio_common_types_ndk_shared",
     ],
+    header_libs: [
+        "libaudioarch-elite_headers",
+    ],
     static_libs: [
-        "libaudioserviceexampleimpl",
+        "libaidlaudioservice_qti",
     ],
     shared_libs: [
         "android.hardware.bluetooth.audio-impl",
@@ -139,17 +159,16 @@ cc_binary {
     ],
     srcs: ["main.cpp"],
     cflags: [
-        "-Wall",
+//        "-Wall",
         "-Wextra",
-        "-Werror",
+//        "-Werror",
         "-Wthread-safety",
         "-DBACKEND_NDK",
     ],
-    installable: false, //installed in apex com.android.hardware.audio
 }
 
 cc_test {
-    name: "audio_policy_config_xml_converter_tests",
+    name: "audio_policy_config_xml_converter_qti_tests",
     vendor_available: true,
     defaults: [
         "latest_android_media_audio_common_types_ndk_static",
@@ -170,16 +189,16 @@ cc_test {
     ],
     header_libs: [
         "libaudio_system_headers",
-        "libaudioaidl_headers",
+        "libaudioaidl_qti_headers",
         "libxsdc-utils",
     ],
     generated_sources: [
-        "audio_policy_configuration_aidl_default",
-        "audio_policy_engine_configuration_aidl_default",
+        "audio_policy_configuration_aidl_qti_default",
+        "audio_policy_engine_configuration_aidl_qti_default",
     ],
     generated_headers: [
-        "audio_policy_configuration_aidl_default",
-        "audio_policy_engine_configuration_aidl_default",
+        "audio_policy_configuration_aidl_qti_default",
+        "audio_policy_engine_configuration_aidl_qti_default",
     ],
     srcs: [
         "AudioPolicyConfigXmlConverter.cpp",
@@ -196,7 +215,7 @@ cc_test {
 }
 
 cc_defaults {
-    name: "aidlaudioeffectservice_defaults",
+    name: "aidlaudioeffectservice_qti",
     defaults: [
         "latest_android_media_audio_common_types_ndk_shared",
         "latest_android_hardware_audio_effect_ndk_shared",
@@ -204,7 +223,6 @@ cc_defaults {
     vendor: true,
     shared_libs: [
         "libaudioaidlcommon",
-        "libaudioutils",
         "libbase",
         "libbinder_ndk",
         "libcutils",
@@ -215,7 +233,7 @@ cc_defaults {
         "android.hardware.common.fmq-V1-ndk",
     ],
     header_libs: [
-        "libaudioaidl_headers",
+        "libaudioaidl_qti_headers",
         "libaudio_system_headers",
         "libsystem_headers",
     ],
@@ -228,20 +246,20 @@ cc_defaults {
 }
 
 filegroup {
-    name: "effectCommonFile",
+    name: "effectCommonFile_qti",
     srcs: [
-        "EffectContext.cpp",
         "EffectThread.cpp",
         "EffectImpl.cpp",
     ],
 }
 
 cc_binary {
-    name: "android.hardware.audio.effect.service-aidl.example",
+    name: "android.hardware.audio.effect.service-aidl.qti",
     relative_install_path: "hw",
-    defaults: ["aidlaudioeffectservice_defaults"],
+//    init_rc: ["android.hardware.audio.effect.service-aidl.qti.rc"],
+//    vintf_fragments: ["android.hardware.audio.effect.service-aidl-qti.xml"],
+    defaults: ["aidlaudioeffectservice_qti"],
     shared_libs: [
-        "libapexsupport",
         "libtinyxml2",
     ],
     srcs: [
@@ -249,25 +267,11 @@ cc_binary {
         "EffectFactory.cpp",
         "EffectMain.cpp",
     ],
-    installable: false, //installed in apex com.android.hardware.audio
 }
 
 cc_library_headers {
-    name: "libaudioaidl_headers",
+    name: "libaudioaidl_qti_headers",
     export_include_dirs: ["include"],
     vendor_available: true,
     host_supported: true,
-}
-
-prebuilt_etc {
-    name: "android.hardware.audio.service-aidl.example.rc",
-    src: "android.hardware.audio.service-aidl.example.rc",
-    installable: false,
-}
-
-prebuilt_etc {
-    name: "android.hardware.audio.service-aidl.xml",
-    src: "android.hardware.audio.service-aidl.xml",
-    sub_dir: "vintf",
-    installable: false,
 }

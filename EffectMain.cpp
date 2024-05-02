@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include "effectFactory-impl/EffectFactory.h"
@@ -21,14 +27,14 @@
 #include <android/binder_process.h>
 #include <system/audio_config.h>
 
-#ifdef __ANDROID_APEX__
+/*#ifdef __ANDROID_APEX__
 #include <android/apexsupport.h>
-#endif
+#endif*/
 
 /** Default name of effect configuration file. */
 static const char* kDefaultConfigName = "audio_effects_config.xml";
 
-static inline std::string config_file_path() {
+/*static inline std::string config_file_path() {
     if constexpr (__ANDROID_VENDOR_API__ >= 202404) {
         AApexInfo *apexInfo;
         if (AApexInfo_create(&apexInfo) == AAPEXINFO_OK) {
@@ -46,14 +52,14 @@ static inline std::string config_file_path() {
     }
     LOG(DEBUG) << __func__ << ": Unable to resolve config file path in APEX";
     return android::audio_find_readable_configuration_file(kDefaultConfigName);
-}
+}*/
 
 int main() {
     // This is a debug implementation, always enable debug logging.
     android::base::SetMinimumLogSeverity(::android::base::DEBUG);
     ABinderProcess_setThreadPoolMaxThreadCount(0);
 
-    auto configFile = config_file_path();
+    auto configFile = android::audio_find_readable_configuration_file(kDefaultConfigName);//auto configFile = config_file_path();
     if (configFile == "") {
         LOG(ERROR) << __func__ << ": config file " << kDefaultConfigName << " not found!";
         return EXIT_FAILURE;
