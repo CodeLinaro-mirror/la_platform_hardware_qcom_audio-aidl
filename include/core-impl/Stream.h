@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #pragma once
@@ -37,11 +43,24 @@
 #include <aidl/android/media/audio/common/AudioDevice.h>
 #include <aidl/android/media/audio/common/AudioIoFlags.h>
 #include <aidl/android/media/audio/common/AudioOffloadInfo.h>
+#include <aidl/android/media/audio/common/AudioPortConfig.h>
 #include <aidl/android/media/audio/common/MicrophoneInfo.h>
 #include <error/expected_utils.h>
 #include <fmq/AidlMessageQueue.h>
 #include <system/thread_defs.h>
 #include <utils/Errors.h>
+
+/* AIDL types */
+#include <aidl/android/media/audio/common/AudioChannelLayout.h>
+#include <aidl/android/media/audio/common/AudioDeviceAddress.h>
+#include <aidl/android/media/audio/common/AudioDeviceDescription.h>
+#include <aidl/android/media/audio/common/AudioDeviceType.h>
+#include <aidl/android/media/audio/common/AudioFormatDescription.h>
+#include <aidl/android/media/audio/common/AudioFormatType.h>
+#include <aidl/android/media/audio/common/PcmType.h>
+#include <media/stagefright/foundation/MediaDefs.h>
+
+
 
 #include "core-impl/ChildInterface.h"
 #include "core-impl/SoundDose.h"
@@ -88,7 +107,10 @@ class StreamContext {
                   std::shared_ptr<IStreamCallback> asyncCallback,
                   std::shared_ptr<IStreamOutEventCallback> outEventCallback,
                   std::weak_ptr<sounddose::StreamDataProcessorInterface> streamDataProcessor,
-                  DebugParameters debugParameters)
+                  DebugParameters debugParameters,
+                  ::aidl::android::media::audio::common::AudioPortConfig *inAudioPortConfig,
+                  std::vector<::aidl::android::media::audio::common::AudioDevice> inAudioDevices
+                  )
         : mCommandMQ(std::move(commandMQ)),
           mInternalCommandCookie(std::rand() | 1 /* make sure it's not 0 */),
           mReplyMQ(std::move(replyMQ)),
@@ -102,7 +124,39 @@ class StreamContext {
           mAsyncCallback(asyncCallback),
           mOutEventCallback(outEventCallback),
           mStreamDataProcessor(streamDataProcessor),
-          mDebugParameters(debugParameters) {}
+          mDebugParameters(debugParameters),
+          inAudioPortConfig(inAudioPortConfig),
+          inAudioDevices(inAudioDevices)
+          {     initializeMaps();  }
+
+StreamContext(StreamContext&& other)
+        : mCommandMQ(std::move(other.mCommandMQ)),
+          mInternalCommandCookie(other.mInternalCommandCookie),
+          mReplyMQ(std::move(other.mReplyMQ)),
+          mFormat(other.mFormat),
+          mChannelLayout(other.mChannelLayout),
+          mSampleRate(other.mSampleRate),
+          mDataMQ(std::move(other.mDataMQ)),
+          mAsyncCallback(std::move(other.mAsyncCallback)),
+          mOutEventCallback(std::move(other.mOutEventCallback)),
+          inAudioPortConfig(std::move(other.inAudioPortConfig)),
+          mDebugParameters(std::move(other.mDebugParameters)),
+          inAudioDevices(std::move(other.inAudioDevices)) { initializeMaps();  }
+    StreamContext& operator=(StreamContext&& other) {
+        mCommandMQ = std::move(other.mCommandMQ);
+        mInternalCommandCookie = other.mInternalCommandCookie;
+        mReplyMQ = std::move(other.mReplyMQ);
+        mFormat = std::move(other.mFormat);
+        mChannelLayout = std::move(other.mChannelLayout);
+        mSampleRate = other.mSampleRate;
+        mDataMQ = std::move(other.mDataMQ);
+        mAsyncCallback = std::move(other.mAsyncCallback);
+        mOutEventCallback = std::move(other.mOutEventCallback);
+        inAudioPortConfig = std::move(other.inAudioPortConfig);
+        mDebugParameters = std::move(other.mDebugParameters);
+        inAudioDevices = std::move(other.inAudioDevices);
+        return *this;
+    }
 
     void fillDescriptor(StreamDescriptor* desc);
     std::shared_ptr<IStreamCallback> getAsyncCallback() const { return mAsyncCallback; }
@@ -139,6 +193,23 @@ class StreamContext {
     // 'advanceFrameCount' and 'getFrameCount' are only called on the worker thread.
     long advanceFrameCount(size_t increase) { return mFrameCount += increase; }
     long getFrameCount() const { return mFrameCount; }
+    ::aidl::android::media::audio::common::AudioPortConfig *inAudioPortConfig;
+    std::vector<::aidl::android::media::audio::common::AudioDevice> inAudioDevices;
+
+    void initializeMaps();
+    void getUsecaseRender(
+        const ::aidl::android::media::audio::common::AudioPortConfig& mixPortConfig,
+        const std::vector<::aidl::android::media::audio::common::AudioDevice>& audioDevice
+    );
+
+    void getUsecaseCapture(
+        const ::aidl::android::media::audio::common::AudioPortConfig& mixPortConfig,
+        const std::vector<::aidl::android::media::audio::common::AudioDevice>& audioDevice,
+        const ::aidl::android::hardware::audio::common::SinkMetadata& sinkMetadata
+    );
+    void* HalUcHandle{nullptr};
+    bool mIsConfigured{false};
+    bool mIsCapture{false};
 
   private:
     // Fields are non const to allow move assignment.
@@ -157,6 +228,21 @@ class StreamContext {
     std::weak_ptr<sounddose::StreamDataProcessorInterface> mStreamDataProcessor;
     DebugParameters mDebugParameters;
     long mFrameCount = 0;
+
+    using AidlToHalAudioFormatMap = std::map<::aidl::android::media::audio::common::AudioFormatDescription,audio_format_t>;
+    using AidlToHalInChannelLayoutMap = std::map<::aidl::android::media::audio::common::AudioChannelLayout,audio_channel_mask_t>;
+    using AidlToHalOutChannelLayoutMap = std::map<::aidl::android::media::audio::common::AudioChannelLayout,audio_channel_mask_t>;
+    using AidlToHalInpSourceMap = std::map<::aidl::android::media::audio::common::AudioSource,audio_source_t>;
+
+    AidlToHalAudioFormatMap mAidlToHalAudioFormatMap;
+    AidlToHalInChannelLayoutMap mAidlToHalInChannelLayoutMap;
+    AidlToHalOutChannelLayoutMap mAidlToHalOutChannelLayoutMap;
+    AidlToHalInpSourceMap mAidlToHalInpSourceMap;
+
+    audio_format_t getHalFormatId(const ::aidl::android::media::audio::common::AudioFormatDescription& formatDescription) const;
+    audio_channel_mask_t getHalOutChannelLayout(const ::aidl::android::media::audio::common::AudioChannelLayout& aidlChannelLayout) const;
+    audio_channel_mask_t getHalInChannelLayout(const ::aidl::android::media::audio::common::AudioChannelLayout& aidlChannelLayout) const;
+    audio_source_t getHalInputSourceId(const ::aidl::android::media::audio::common::AudioSource& aidlSource) const;
 };
 
 // This interface provides operations of the stream which are executed on the worker thread.
@@ -637,3 +723,41 @@ class Streams {
 };
 
 }  // namespace aidl::android::hardware::audio::core
+
+enum class Usecase : uint16_t {
+    INVALID = 0,
+    PRIMARY_PLAYBACK,
+    DEEP_BUFFER_PLAYBACK,
+    LOW_LATENCY_PLAYBACK,
+    PCM_RECORD,
+    COMPRESS_OFFLOAD_PLAYBACK,
+    COMPRESS_CAPTURE,
+    PCM_OFFLOAD_PLAYBACK,
+    VOIP_PLAYBACK,
+    SPATIAL_PLAYBACK,
+    VOIP_RECORD,
+    /* Auto */
+    LOW_LATENCY_PRIMARY_PLAYBACK,
+    SYS_NOTIFICATION_PLAYBACK,
+    NAV_GUIDANCE_PLAYBACK,
+    LOW_LATENCY_NAV_GUIDANCE_PLAYBACK,
+    PHONE_PLAYBACK,
+    LOW_LATENCY_PHONE_PLAYBACK,
+    ALERTS_PLAYBACK,
+    LOW_LATENCY_ALERTS_PLAYBACK,
+    FRONT_PASSENGER_PLAYBACK,
+    REAR_SEAT_PLAYBACK,
+    BUS_CAPTURE,
+    FRONT_PASSENGER_CAPTURE,
+    REAR_SEAT_CAPTURE,
+    SYNTHESIZER_PLAYBACK,
+    ULL_PLAYBACK,
+    MMAP_PLAYBACK,
+    MMAP_RECORD,
+    VOICE_CALL_RECORD,
+    IN_CALL_MUSIC,
+    FAST_RECORD,
+    ULTRA_FAST_RECORD,
+    HOTWORD_RECORD,
+    HAPTICS_PLAYBACK,
+};

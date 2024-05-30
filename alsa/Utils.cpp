@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <map>
@@ -25,6 +31,8 @@
 
 #include "Utils.h"
 #include "core-impl/utils.h"
+
+#define ENABLE_PROXY_DRIVER 0
 
 using aidl::android::hardware::audio::common::getChannelCount;
 using aidl::android::media::audio::common::AudioChannelLayout;
@@ -287,16 +295,20 @@ DeviceProxy openProxyForAttachedDevice(const DeviceProfile& deviceProfile,
     if (!profile_fill_builtin_device_info(proxy.getProfile(), pcmConfig, bufferFrameCount)) {
         LOG(FATAL) << __func__ << ": failed to init for built-in device, address=" << deviceProfile;
     }
+
+#if ENABLE_PROXY_DRIVER /* disabled */
     if (int err = proxy_prepare_from_default_config(proxy.get(), proxy.getProfile()); err != 0) {
         LOG(FATAL) << __func__ << ": fail to prepare for device address=" << deviceProfile
                    << " error=" << err;
         return DeviceProxy();
     }
+
     if (int err = proxy_open(proxy.get()); err != 0) {
         LOG(ERROR) << __func__ << ": failed to open device, address=" << deviceProfile
                    << " error=" << err;
         return DeviceProxy();
     }
+#endif
     return proxy;
 }
 
@@ -309,6 +321,8 @@ DeviceProxy openProxyForExternalDevice(const DeviceProfile& deviceProfile,
     if (proxy.get() == nullptr) {
         return proxy;
     }
+
+#if ENABLE_PROXY_DRIVER /* disabled */
     if (int err = proxy_prepare(proxy.get(), proxy.getProfile(), pcmConfig, requireExactMatch);
         err != 0) {
         LOG(ERROR) << __func__ << ": fail to prepare for device address=" << deviceProfile
@@ -320,6 +334,7 @@ DeviceProxy openProxyForExternalDevice(const DeviceProfile& deviceProfile,
                    << " error=" << err;
         return DeviceProxy();
     }
+#endif
     return proxy;
 }
 

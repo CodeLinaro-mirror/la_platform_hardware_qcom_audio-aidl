@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <algorithm>
@@ -178,8 +184,12 @@ ndk::ScopedAStatus Module::createStreamContext(
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
     auto& configs = getConfig().portConfigs;
+    AudioPortConfig *portConfigIt1;
     auto portConfigIt = findById<AudioPortConfig>(configs, in_portConfigId);
     const int32_t nominalLatencyMs = getNominalLatencyMs(*portConfigIt);
+    const auto connectedDevices1 = findConnectedDevices(in_portConfigId);
+    portConfigIt1 = &(*portConfigIt);
+
     // Since this is a private method, it is assumed that
     // validity of the portConfigId has already been checked.
     const int32_t minimumStreamBufferSizeFrames =
@@ -226,9 +236,15 @@ ndk::ScopedAStatus Module::createStreamContext(
                 portConfigIt->sampleRate.value().value, flags, nominalLatencyMs,
                 portConfigIt->ext.get<AudioPortExt::mix>().handle,
                 std::make_unique<StreamContext::DataMQ>(frameSize * in_bufferSizeFrames),
-                asyncCallback, outEventCallback, mSoundDose.getInstance(), params);
+                asyncCallback, outEventCallback, mSoundDose.getInstance(), params, portConfigIt1, 
+                connectedDevices1);
         if (temp.isValid()) {
+            temp.inAudioPortConfig = portConfigIt1;
+            temp.inAudioDevices = connectedDevices1;
             *out_context = std::move(temp);
+
+            out_context->inAudioPortConfig = portConfigIt1;
+            out_context->inAudioDevices = connectedDevices1;
         } else {
             return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
         }

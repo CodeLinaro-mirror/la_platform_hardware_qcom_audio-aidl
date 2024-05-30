@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <vector>
@@ -23,6 +29,8 @@
 #include "core-impl/ModulePrimary.h"
 #include "core-impl/StreamPrimary.h"
 #include "core-impl/Telephony.h"
+#include "core-impl/ModuleStub.h"
+#include <audio_hw.h>
 
 using aidl::android::hardware::audio::common::SinkMetadata;
 using aidl::android::hardware::audio::common::SourceMetadata;
@@ -30,6 +38,8 @@ using aidl::android::media::audio::common::AudioOffloadInfo;
 using aidl::android::media::audio::common::AudioPort;
 using aidl::android::media::audio::common::AudioPortConfig;
 using aidl::android::media::audio::common::MicrophoneInfo;
+
+extern platform_elite_api_t platform_elite_apis;
 
 namespace aidl::android::hardware::audio::core {
 
@@ -47,6 +57,12 @@ ndk::ScopedAStatus ModulePrimary::createInputStream(StreamContext&& context,
                                                     const SinkMetadata& sinkMetadata,
                                                     const std::vector<MicrophoneInfo>& microphones,
                                                     std::shared_ptr<StreamIn>* result) {
+
+    if(platform_elite_configured == 0)
+    {
+        platform_elite_apis.platform_arch_init(1);
+        platform_elite_configured = 1;
+    }
     return createStreamInstance<StreamInPrimary>(result, std::move(context), sinkMetadata,
                                                  microphones);
 }
@@ -54,8 +70,16 @@ ndk::ScopedAStatus ModulePrimary::createInputStream(StreamContext&& context,
 ndk::ScopedAStatus ModulePrimary::createOutputStream(
         StreamContext&& context, const SourceMetadata& sourceMetadata,
         const std::optional<AudioOffloadInfo>& offloadInfo, std::shared_ptr<StreamOut>* result) {
-    return createStreamInstance<StreamOutPrimary>(result, std::move(context), sourceMetadata,
-                                                  offloadInfo);
+    if(platform_elite_configured == 0)
+    {
+        platform_elite_apis.platform_arch_init(1);
+        platform_elite_configured = 1;
+    }
+
+    auto result1 = createStreamInstance<StreamOutPrimary>(result, std::move(context), 
+                                                          sourceMetadata,offloadInfo);
+
+    return result1;
 }
 
 int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig&) {

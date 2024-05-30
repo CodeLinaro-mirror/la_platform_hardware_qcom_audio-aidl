@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <cmath>
@@ -28,6 +34,8 @@
 
 namespace aidl::android::hardware::audio::core {
 
+#define ENABLE_ALSA_DRIVER 0
+
 StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int readWriteRetries)
     : StreamCommonImpl(context, metadata),
       mBufferSizeFrames(getContext().getBufferSizeInFrames()),
@@ -42,12 +50,15 @@ StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int rea
 }
 
 ::android::status_t StreamAlsa::drain(StreamDescriptor::DrainMode) {
+
+#if ENABLE_ALSA_DRIVER /* stub alsa driver */
     if (!mIsInput) {
         static constexpr float kMicrosPerSecond = MICROS_PER_SECOND;
         const size_t delayUs = static_cast<size_t>(
                 std::roundf(mBufferSizeFrames * kMicrosPerSecond / mSampleRate));
         usleep(delayUs);
     }
+#endif
     return ::android::OK;
 }
 
@@ -65,6 +76,7 @@ StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int rea
 }
 
 ::android::status_t StreamAlsa::start() {
+#if ENABLE_ALSA_DRIVER /* stub alsa driver */
     if (!mAlsaDeviceProxies.empty()) {
         // This is a resume after a pause.
         return ::android::OK;
@@ -89,11 +101,13 @@ StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int rea
         alsaDeviceProxies.push_back(std::move(proxy));
     }
     mAlsaDeviceProxies = std::move(alsaDeviceProxies);
+#endif
     return ::android::OK;
 }
 
 ::android::status_t StreamAlsa::transfer(void* buffer, size_t frameCount, size_t* actualFrameCount,
                                          int32_t* latencyMs) {
+#if ENABLE_ALSA_DRIVER /* stub alsa driver */
     if (mAlsaDeviceProxies.empty()) {
         LOG(FATAL) << __func__ << ": no opened devices";
         return ::android::NO_INIT;
@@ -114,10 +128,12 @@ StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int rea
     *actualFrameCount = frameCount;
     maxLatency = std::min(maxLatency, static_cast<unsigned>(std::numeric_limits<int32_t>::max()));
     *latencyMs = maxLatency;
+#endif
     return ::android::OK;
 }
 
 ::android::status_t StreamAlsa::refinePosition(StreamDescriptor::Position* position) {
+#if ENABLE_ALSA_DRIVER /* stub alsa driver */
     if (mAlsaDeviceProxies.empty()) {
         LOG(WARNING) << __func__ << ": no opened devices";
         return ::android::NO_INIT;
@@ -148,11 +164,14 @@ StreamAlsa::StreamAlsa(StreamContext* context, const Metadata& metadata, int rea
             return ::android::INVALID_OPERATION;
         }
     }
+#endif
     return ::android::OK;
 }
 
 void StreamAlsa::shutdown() {
+#if ENABLE_ALSA_DRIVER /* stub alsa driver */
     mAlsaDeviceProxies.clear();
+#endif
 }
 
 }  // namespace aidl::android::hardware::audio::core

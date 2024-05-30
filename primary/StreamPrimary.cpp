@@ -12,6 +12,12 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #define LOG_TAG "AHAL_StreamPrimary"
@@ -25,6 +31,8 @@
 #include "core-impl/StreamPrimary.h"
 #include "core-impl/StreamStub.h"
 
+#include <audio_hw.h>
+
 using aidl::android::hardware::audio::common::SinkMetadata;
 using aidl::android::hardware::audio::common::SourceMetadata;
 using aidl::android::media::audio::common::AudioDevice;
@@ -33,6 +41,22 @@ using aidl::android::media::audio::common::AudioDeviceType;
 using aidl::android::media::audio::common::AudioOffloadInfo;
 using aidl::android::media::audio::common::MicrophoneInfo;
 using android::base::GetBoolProperty;
+
+using ::aidl::android::hardware::audio::common::getChannelCount;
+using ::aidl::android::media::audio::common::AudioIoFlags;
+using ::aidl::android::media::audio::common::AudioInputFlags;
+using ::aidl::android::media::audio::common::AudioOutputFlags;
+using ::aidl::android::media::audio::common::AudioSource;
+using ::aidl::android::media::audio::common::AudioStreamType;
+using ::aidl::android::hardware::audio::common::isBitPositionFlagSet;
+using ::aidl::android::hardware::audio::common::getChannelCount;
+using ::aidl::android::hardware::audio::common::getFrameSizeInBytes;
+using ::aidl::android::hardware::audio::common::getPcmSampleSizeInBytes;
+using ::aidl::android::media::audio::common::AudioPortConfig;
+using ::aidl::android::media::audio::common::AudioPortExt;
+using ::aidl::android::media::audio::common::AudioPortMixExtUseCase;
+using ::aidl::android::media::audio::common::AudioDeviceAddress;
+using ::aidl::android::media::audio::common::AudioDeviceType;
 
 namespace aidl::android::hardware::audio::core {
 
@@ -182,7 +206,15 @@ StreamOutPrimary::StreamOutPrimary(StreamContext&& context, const SourceMetadata
                                    const std::optional<AudioOffloadInfo>& offloadInfo)
     : StreamOut(std::move(context), offloadInfo),
       StreamSwitcher(&mContextInstance, sourceMetadata),
-      StreamOutHwVolumeHelper(&mContextInstance) {}
+      StreamOutHwVolumeHelper(&mContextInstance){
+
+    LOG(INFO) << __func__ << " ConnectedDevices = " << getContext().inAudioDevices.size()
+              << " context " << &context;
+    mContextInstance.getUsecaseRender(
+                        *(getContext().inAudioPortConfig),
+                        getContext().inAudioDevices
+                        );
+}
 
 bool StreamOutPrimary::useStubStream(const AudioDevice& device) {
     static const bool kSimulateOutput =

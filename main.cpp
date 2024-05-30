@@ -12,12 +12,20 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the following license:
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include <cstdlib>
 #include <ctime>
 #include <utility>
 #include <vector>
+
+#include <dlfcn.h>
 
 #define LOG_TAG "AHAL_Main"
 #include <android-base/logging.h>
@@ -30,6 +38,8 @@
 #include "core-impl/ChildInterface.h"
 #include "core-impl/Config.h"
 #include "core-impl/Module.h"
+
+#include <audio_hw.h>
 
 using aidl::android::hardware::audio::core::ChildInterface;
 using aidl::android::hardware::audio::core::Config;
@@ -62,6 +72,86 @@ ChildInterface<Module> createModule(const std::string& name,
 
 }  // namespace
 
+platform_elite_api_t platform_elite_apis = {0};
+void *libEliteHandle;
+
+#ifdef __LP64__
+#define PLATFORM_ELITE_LIB "/vendor/lib64/hw/libaudioarch-elite.so"
+#else
+#define PLATFORM_ELITE_LIB "/vendor/lib/hw/libaudioarch-elite.so"
+#endif
+
+int load_platform_elite_library(void)
+{
+    int rc = 0;
+    libEliteHandle = dlopen(PLATFORM_ELITE_LIB, RTLD_LAZY);
+
+    if(libEliteHandle == nullptr) {
+        const char *e_error = dlerror();
+        LOG(ERROR) << __func__ << "Fatal: Unable to open shared object : " 
+          << PLATFORM_ELITE_LIB << " error = " << e_error;
+        rc = -1;
+        goto RET_FAILURE;
+    }
+
+    LOG(ERROR) << __func__ << "Loaded successfully : " << PLATFORM_ELITE_LIB;
+
+
+    if(rc = !(platform_elite_apis.platform_arch_init =
+                (void (*)(int))dlsym(libEliteHandle, "platform_arch_init"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_arch_init";
+        goto RET_FAILURE;
+    }
+
+    if(rc = !(platform_elite_apis.platform_get_usecase =
+        (int (*)(platform_stream_t , void **, bool ,int32_t))
+              dlsym(libEliteHandle, "platform_get_usecase"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_get_usecase";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_start_stream =
+        (int (*)(void *, bool ))dlsym(libEliteHandle, "platform_start_stream"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_start_stream";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_stream_write =
+        (int (*)(void *, void* , size_t ))dlsym(libEliteHandle, "platform_stream_write"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_stream_write";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_stream_read =
+        (int (*)(void *, void* , size_t ))dlsym(libEliteHandle, "platform_stream_read"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_stream_read";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_out_standby =
+        (int (*)(void *))dlsym(libEliteHandle, "platform_out_standby"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_out_standby";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_in_standby =
+        (int (*)(void *))dlsym(libEliteHandle, "platform_in_standby"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_in_standby";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_in_framesize =
+        (size_t (*)(audio_format_t , uint32_t ,uint32_t ))
+              dlsym(libEliteHandle, "platform_in_framesize"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_in_framesize";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_get_param =
+        (int (*)(void*, platform_param_id_t, void*))dlsym(libEliteHandle, "platform_get_param"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_get_param";
+        goto RET_FAILURE;
+    }
+
+    LOG(ERROR) << __func__ << "Loaded all APIs : " << PLATFORM_ELITE_LIB;
+
+RET_FAILURE:
+    return rc;
+}
+
 int main() {
     // Random values are used in the implementation.
     std::srand(std::time(nullptr));
@@ -71,6 +161,11 @@ int main() {
     // For more logs, use VERBOSE, however this may hinder performance.
     // android::base::SetMinimumLogSeverity(::android::base::VERBOSE);
     ABinderProcess_setThreadPoolMaxThreadCount(16);
+
+    if(load_platform_elite_library()) {
+        LOG(ERROR) << __func__ << "Platform_Elite loading failure - exit service";
+        return -1;
+    }
 
     // Guaranteed log for b/210919187 and logd_integration_test
     LOG(INFO) << "Init for Audio AIDL HAL";
