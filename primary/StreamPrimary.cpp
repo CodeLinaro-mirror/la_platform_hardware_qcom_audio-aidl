@@ -31,8 +31,6 @@
 #include "core-impl/StreamPrimary.h"
 #include "core-impl/StreamStub.h"
 
-#include <audio_hw.h>
-
 using aidl::android::hardware::audio::common::SinkMetadata;
 using aidl::android::hardware::audio::common::SourceMetadata;
 using aidl::android::media::audio::common::AudioDevice;
@@ -41,22 +39,6 @@ using aidl::android::media::audio::common::AudioDeviceType;
 using aidl::android::media::audio::common::AudioOffloadInfo;
 using aidl::android::media::audio::common::MicrophoneInfo;
 using android::base::GetBoolProperty;
-
-using ::aidl::android::hardware::audio::common::getChannelCount;
-using ::aidl::android::media::audio::common::AudioIoFlags;
-using ::aidl::android::media::audio::common::AudioInputFlags;
-using ::aidl::android::media::audio::common::AudioOutputFlags;
-using ::aidl::android::media::audio::common::AudioSource;
-using ::aidl::android::media::audio::common::AudioStreamType;
-using ::aidl::android::hardware::audio::common::isBitPositionFlagSet;
-using ::aidl::android::hardware::audio::common::getChannelCount;
-using ::aidl::android::hardware::audio::common::getFrameSizeInBytes;
-using ::aidl::android::hardware::audio::common::getPcmSampleSizeInBytes;
-using ::aidl::android::media::audio::common::AudioPortConfig;
-using ::aidl::android::media::audio::common::AudioPortExt;
-using ::aidl::android::media::audio::common::AudioPortMixExtUseCase;
-using ::aidl::android::media::audio::common::AudioDeviceAddress;
-using ::aidl::android::media::audio::common::AudioDeviceType;
 
 namespace aidl::android::hardware::audio::core {
 
@@ -133,19 +115,7 @@ StreamInPrimary::StreamInPrimary(StreamContext&& context, const SinkMetadata& si
                                  const std::vector<MicrophoneInfo>& microphones)
     : StreamIn(std::move(context), microphones),
       StreamSwitcher(&mContextInstance, sinkMetadata),
-      StreamInHwGainHelper(&mContextInstance) {
-
-    LOG(INFO) << __func__ << " ConnectedDevices = "
-              << getContext().inAudioDevices.size() << " context " << &context;
-
-    mContextInstance.getUsecaseCapture(
-                    *(getContext().inAudioPortConfig),
-                    getContext().inAudioDevices,
-                    sinkMetadata
-                    );
-
-
-}
+      StreamInHwGainHelper(&mContextInstance) {}
 
 bool StreamInPrimary::useStubStream(const AudioDevice& device) {
     static const bool kSimulateInput =
@@ -218,15 +188,7 @@ StreamOutPrimary::StreamOutPrimary(StreamContext&& context, const SourceMetadata
                                    const std::optional<AudioOffloadInfo>& offloadInfo)
     : StreamOut(std::move(context), offloadInfo),
       StreamSwitcher(&mContextInstance, sourceMetadata),
-      StreamOutHwVolumeHelper(&mContextInstance){
-
-    LOG(INFO) << __func__ << " ConnectedDevices = " << getContext().inAudioDevices.size()
-              << " context " << &context;
-    mContextInstance.getUsecaseRender(
-                        *(getContext().inAudioPortConfig),
-                        getContext().inAudioDevices
-                        );
-}
+      StreamOutHwVolumeHelper(&mContextInstance) {}
 
 bool StreamOutPrimary::useStubStream(const AudioDevice& device) {
     static const bool kSimulateOutput =

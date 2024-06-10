@@ -127,7 +127,7 @@ class StreamContext {
           mDebugParameters(debugParameters),
           inAudioPortConfig(inAudioPortConfig),
           inAudioDevices(inAudioDevices)
-          {     initializeMaps();  }
+          {      }
 
 StreamContext(StreamContext&& other)
         : mCommandMQ(std::move(other.mCommandMQ)),
@@ -141,7 +141,7 @@ StreamContext(StreamContext&& other)
           mOutEventCallback(std::move(other.mOutEventCallback)),
           inAudioPortConfig(std::move(other.inAudioPortConfig)),
           mDebugParameters(std::move(other.mDebugParameters)),
-          inAudioDevices(std::move(other.inAudioDevices)) { initializeMaps();  }
+          inAudioDevices(std::move(other.inAudioDevices)) {  }
     StreamContext& operator=(StreamContext&& other) {
         mCommandMQ = std::move(other.mCommandMQ);
         mInternalCommandCookie = other.mInternalCommandCookie;
@@ -196,20 +196,7 @@ StreamContext(StreamContext&& other)
     ::aidl::android::media::audio::common::AudioPortConfig *inAudioPortConfig;
     std::vector<::aidl::android::media::audio::common::AudioDevice> inAudioDevices;
 
-    void initializeMaps();
-    void getUsecaseRender(
-        const ::aidl::android::media::audio::common::AudioPortConfig& mixPortConfig,
-        const std::vector<::aidl::android::media::audio::common::AudioDevice>& audioDevice
-    );
 
-    void getUsecaseCapture(
-        const ::aidl::android::media::audio::common::AudioPortConfig& mixPortConfig,
-        const std::vector<::aidl::android::media::audio::common::AudioDevice>& audioDevice,
-        const ::aidl::android::hardware::audio::common::SinkMetadata& sinkMetadata
-    );
-    void* HalUcHandle{nullptr};
-    bool mIsConfigured{false};
-    bool mIsCapture{false};
 
   private:
     // Fields are non const to allow move assignment.

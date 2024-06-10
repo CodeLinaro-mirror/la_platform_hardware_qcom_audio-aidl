@@ -28,6 +28,7 @@
 
 #include "core-impl/ModulePrimary.h"
 #include "core-impl/StreamPrimary.h"
+#include "core-impl/StreamLegacy.h"
 #include "core-impl/Telephony.h"
 #include "core-impl/ModuleStub.h"
 #include <audio_hw.h>
@@ -63,7 +64,7 @@ ndk::ScopedAStatus ModulePrimary::createInputStream(StreamContext&& context,
         platform_elite_apis.platform_arch_init(1);
         platform_elite_configured = 1;
     }
-    return createStreamInstance<StreamInPrimary>(result, std::move(context), sinkMetadata,
+    return createStreamInstance<StreamInLegacy>(result, std::move(context), sinkMetadata,
                                                  microphones);
 }
 
@@ -76,8 +77,8 @@ ndk::ScopedAStatus ModulePrimary::createOutputStream(
         platform_elite_configured = 1;
     }
 
-    auto result1 = createStreamInstance<StreamOutPrimary>(result, std::move(context), 
-                                                          sourceMetadata,offloadInfo);
+    auto result1 = createStreamInstance<StreamOutLegacy>(result, std::move(context), sourceMetadata,
+                                                  offloadInfo);
 
     return result1;
 }
