@@ -133,7 +133,19 @@ StreamInPrimary::StreamInPrimary(StreamContext&& context, const SinkMetadata& si
                                  const std::vector<MicrophoneInfo>& microphones)
     : StreamIn(std::move(context), microphones),
       StreamSwitcher(&mContextInstance, sinkMetadata),
-      StreamInHwGainHelper(&mContextInstance) {}
+      StreamInHwGainHelper(&mContextInstance) {
+
+    LOG(INFO) << __func__ << " ConnectedDevices = "
+              << getContext().inAudioDevices.size() << " context " << &context;
+
+    mContextInstance.getUsecaseCapture(
+                    *(getContext().inAudioPortConfig),
+                    getContext().inAudioDevices,
+                    sinkMetadata
+                    );
+
+
+}
 
 bool StreamInPrimary::useStubStream(const AudioDevice& device) {
     static const bool kSimulateInput =

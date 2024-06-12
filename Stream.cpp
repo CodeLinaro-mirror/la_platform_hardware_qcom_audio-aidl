@@ -68,7 +68,8 @@ using ::aidl::android::media::audio::common::AudioSource;
 
 extern platform_elite_api_t platform_elite_apis;
 
-audio_output_flags_t opflagconverter(const ::aidl::android::media::audio::common::AudioPortConfig& mPortConfig){
+audio_output_flags_t opflagconverter(
+  const ::aidl::android::media::audio::common::AudioPortConfig& mPortConfig){
     const auto &flagsTag = mPortConfig.flags.value().getTag();
     constexpr auto flagCastToint = [](auto flag)
     {
@@ -180,6 +181,78 @@ audio_output_flags_t opflagconverter(const ::aidl::android::media::audio::common
         return AUDIO_OUTPUT_FLAG_NONE;
     }
 }
+
+audio_input_flags_t inpflagconverter(
+  const ::aidl::android::media::audio::common::AudioPortConfig& mPortConfig){
+    const auto &flagsTag = mPortConfig.flags.value().getTag();
+    constexpr auto flagCastToint = [](auto flag)
+    {
+        return static_cast<int32_t>(flag);
+    };
+
+    constexpr auto FastInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::FAST));
+    constexpr auto HwHotwordInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::HW_HOTWORD));
+    constexpr auto RawInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::RAW));
+    constexpr auto SyncInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::SYNC));
+    constexpr auto MmapNoirqInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::MMAP_NOIRQ));
+    constexpr auto VoipTxInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::VOIP_TX));
+    constexpr auto HwAvSyncInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::HW_AV_SYNC));
+    constexpr auto DirectInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::DIRECT));
+    constexpr auto UltraSoundInputFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::ULTRASOUND));
+
+    if (flagsTag == AudioIoFlags::Tag::input)
+    {
+        auto &inFlags =
+            mPortConfig.flags.value().get<AudioIoFlags::Tag::input>();
+        if (inFlags == FastInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_FAST;
+        }
+        else if (inFlags == HwHotwordInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_HW_HOTWORD;
+        }
+        else if (inFlags == RawInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_RAW;
+        }
+        else if (inFlags == SyncInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_SYNC;
+        }
+        else if (inFlags == MmapNoirqInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_MMAP_NOIRQ;
+        }
+        else if (inFlags == VoipTxInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_VOIP_TX;
+        }
+        else if (inFlags == HwAvSyncInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_HW_AV_SYNC;
+        }
+        else if (inFlags == DirectInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_DIRECT;
+        }
+        else if (inFlags == UltraSoundInputFlags)
+        {
+            return AUDIO_INPUT_FLAG_ULTRASOUND;
+        }
+    }
+    return AUDIO_INPUT_FLAG_NONE;
+}
+
 
 Usecase mapTaginPlatform(int legacy_uc_id){
     switch(legacy_uc_id){
@@ -405,6 +478,57 @@ void StreamContext::fillDescriptor(StreamDescriptor* desc) {
     }
 }
 
+audio_channel_mask_t StreamContext::getHalInChannelLayout(
+    const ::aidl::android::media::audio::common::AudioChannelLayout&
+        aidlChannelLayout) const {
+    auto element = mAidlToHalInChannelLayoutMap.find(aidlChannelLayout);
+    if (element == mAidlToHalInChannelLayoutMap.cend()) {
+        LOG(ERROR) << __func__
+          << " failed to find corressponding hal channel layout for " << " : "
+          << AUDIO_CHANNEL_IN_MONO <<  " : " << AudioChannelLayout::LAYOUT_MONO
+          << " :: "  << AUDIO_CHANNEL_IN_STEREO <<  " : " << AudioChannelLayout::LAYOUT_STEREO
+          << " :: " << AUDIO_CHANNEL_IN_TRI << AudioChannelLayout::LAYOUT_TRI
+          << " :: " << " : " << AUDIO_CHANNEL_IN_5POINT1
+          << " " << aidlChannelLayout.toString() << " index = " << element->second;
+        // no format found hence return DEFAULT;
+        return AUDIO_CHANNEL_IN_STEREO;
+    }
+    else
+    {
+        LOG(INFO) << __func__ << " Found the ChannelLayout id " <<element->second << " for "
+                  << aidlChannelLayout.toString();
+    }
+    return element->second;
+}
+
+audio_source_t StreamContext::getHalInputSourceId(
+    const ::aidl::android::media::audio::common::AudioSource&
+        aidlSource) const {
+    LOG(INFO) << __func__
+          << "Entered with Source " <<  ::android::internal::ToString(aidlSource);
+
+    LOG(INFO) << __func__ << "AudioSource: Aidl to HAL ";
+    for (const auto& [key, value] : mAidlToHalInpSourceMap) {
+        LOG(INFO) << "Key : " << ::android::internal::ToString(key) << " => "
+                  << " Hal Source :0x" << std::hex << value << std::endl;
+    }
+    auto element = mAidlToHalInpSourceMap.find(aidlSource);
+    if (element == mAidlToHalInpSourceMap.cend()) {
+        LOG(ERROR) << __func__
+                   << " failed to find corressponding hal format for "
+                   << ::android::internal::ToString(aidlSource);
+        // no format found hence return DEFAULT;
+        return AUDIO_SOURCE_DEFAULT;
+    }
+    else {
+        LOG(INFO) << __func__
+              << "Found hal source :" << element->second;
+    }
+    return element->second;
+}
+
+
+
 size_t StreamContext::getBufferSizeInFrames() const {
     if (mDataMQ) {
         return mDataMQ->getQuantumCount() * mDataMQ->getQuantumSize() / getFrameSize();
@@ -478,7 +602,8 @@ audio_format_t StreamContext::getHalFormatId(
 
     LOG(INFO) << __func__ << "formats: Aidl to HAL ";
     for (const auto& [key, value] : mAidlToHalAudioFormatMap) {
-        LOG(INFO) << "Key : " << key.toString() << " => " << " Hal Format :0x" << std::hex << value << std::endl;
+        LOG(INFO) << "Key : " << key.toString() << " => " << " Hal Format :0x" << std::hex
+                  << value << std::endl;
     }
     auto element = mAidlToHalAudioFormatMap.find(formatDescription);
     if (element == mAidlToHalAudioFormatMap.cend()) {
@@ -512,6 +637,8 @@ void StreamContext::getUsecaseRender(
                    << mixPortConfig.toString();
         return;
     }
+
+    LOG(VERBOSE) << __func__ << " Enter ";
 
     const auto& mixUsecase =
         mixPortConfig.ext.get<AudioPortExt::Tag::mix>().usecase;
@@ -572,16 +699,18 @@ void StreamContext::getUsecaseRender(
             platform_stream.sample_rate = mixPortConfig.sampleRate.value().value;
             const auto halFormat = getHalFormatId(mixPortConfig.format.value());
             platform_stream.format = halFormat;
-            platform_stream.bus_address = audioDevice[0].address.get<AudioDeviceAddress::Tag::id>().c_str();
+            platform_stream.bus_address =
+               audioDevice[0].address.get<AudioDeviceAddress::Tag::id>().c_str();
 
             //Get the flags
             if (mixPortConfig.flags.value().getTag() == AudioIoFlags::Tag::output)
             {
                 LOG(INFO) << __func__ << " OUTPUT Stream";
                 platform_stream.out_flags = opflagconverter(mixPortConfig);
-                platform_stream.channel_mask = getHalOutChannelLayout(mixPortConfig.channelMask.value());
+                platform_stream.channel_mask =
+                    getHalOutChannelLayout(mixPortConfig.channelMask.value());
                 LOG(INFO) << __func__ << " Output stream flags :" << platform_stream.out_flags;
-            //tag = AudioUsecase::Tag::DEEP_BUFFER_PLAYBACK;
+                //tag = AudioUsecase::Tag::DEEP_BUFFER_PLAYBACK;
             }
             LOG(INFO) << __func__ << " Stream open request got with : "
                 << "SR = " << platform_stream.sample_rate << " "
@@ -606,6 +735,130 @@ void StreamContext::getUsecaseRender(
 
     return;
 }
+
+
+
+void StreamContext::getUsecaseCapture(
+    const ::aidl::android::media::audio::common::AudioPortConfig& mixPortConfig,
+    const std::vector<::aidl::android::media::audio::common::AudioDevice>& audioDevice,
+    const ::aidl::android::hardware::audio::common::SinkMetadata& sinkMetadata
+) {
+    Usecase tag = Usecase::INVALID;
+    void* uc_handle = NULL;
+    LOG(VERBOSE) << __func__ << " Enter ";
+    if (!mixPortConfig.flags ||
+        mixPortConfig.ext.getTag() != AudioPortExt::Tag::mix) {
+        LOG(ERROR) << __func__
+                   << " cannot determine usecase, no flags set for mix port "
+                      "config or it isn't mix port, "
+                   << mixPortConfig.toString();
+    }
+    const auto& mixUsecase =
+        mixPortConfig.ext.get<AudioPortExt::Tag::mix>().usecase;
+    const auto mixUsecaseTag = mixUsecase.getTag();
+
+    const auto& flagsTag = mixPortConfig.flags.value().getTag();
+    constexpr auto flagCastToint = [](auto flag) {
+        return static_cast<int32_t>(flag);
+    };
+
+    constexpr int32_t noneFlags = 0;
+    constexpr auto compressCaptureFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::DIRECT));
+    constexpr auto mmapRecordFlags =
+        static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::MMAP_NOIRQ));
+
+    if (audioDevice.size() == 1) {
+        LOG (INFO) << __func__ <<" connection = " << audioDevice[0].type.connection;
+        if (audioDevice[0].type.connection == "bus")
+        {
+            LOG (INFO) << __func__ << " Address = "
+                << audioDevice[0].address.get<AudioDeviceAddress::Tag::id>();
+            platform_stream_t platform_stream;
+            platform_stream.sample_rate = mixPortConfig.sampleRate.value().value;
+            const auto halFormat = getHalFormatId(mixPortConfig.format.value());
+            platform_stream.format = halFormat;
+            platform_stream.bus_address =
+               audioDevice[0].address.get<AudioDeviceAddress::Tag::id>().c_str();
+
+            //Get the flags
+            if (mixPortConfig.flags.value().getTag() == AudioIoFlags::Tag::input)
+            {
+                LOG(INFO) << __func__ << " INPUT Stream"
+                          << " SinkMetaData : " << sinkMetadata.toString().c_str();
+                if (sinkMetadata.tracks.size() > 0)
+                {
+                    auto inp_source = sinkMetadata.tracks[0].source;
+                    audio_source_t source = getHalInputSourceId(inp_source);
+                    LOG(INFO) << __func__ << "HAL source identified is " << source;
+                    platform_stream.source = source;
+                }
+                platform_stream.in_flags = inpflagconverter(mixPortConfig);
+                platform_stream.channel_mask =
+                    getHalInChannelLayout(mixPortConfig.channelMask.value());
+                //tag = AudioUsecase::Tag::PCM_RECORD;
+            }
+            LOG(INFO) << __func__ << " Stream open request got with : "
+                << "SR = " << platform_stream.sample_rate << " "
+                << "CM = " << platform_stream.channel_mask << " "
+                << "FMT = " << platform_stream.format << " "
+                << "in Flags = " << platform_stream.in_flags << " "
+                << "Bus address = " << platform_stream.bus_address;
+            tag = mapTaginPlatform(platform_elite_apis.platform_get_usecase(
+                     platform_stream, &uc_handle, 1, int32_t(AudioDeviceType::NONE)));
+            //tag = Usecase::PCM_RECORD;
+            LOG(INFO) << __func__ << " stream_handle " << uc_handle;
+            //*(uc_handle)->stream_type = int32_t(AudioDeviceType::NONE);
+        }
+        else{
+            LOG (INFO) << __func__ << " Address = "
+                << audioDevice[0].address.get<AudioDeviceAddress::Tag::id>() <<" Type is: "
+                << audioDevice[0].type.toString().c_str();
+            platform_stream_t platform_stream;
+            platform_stream.sample_rate = mixPortConfig.sampleRate.value().value;
+            const auto halFormat = getHalFormatId(mixPortConfig.format.value());
+            platform_stream.format = halFormat;
+            if(audioDevice[0].type.type == AudioDeviceType::IN_MICROPHONE)
+            {
+                platform_stream.type = int32_t(AudioDeviceType::IN_MICROPHONE);
+                LOG(ERROR) <<__func__<< "Found IN_MICROPHONE ";
+            }
+            //Get the flags
+            if (mixPortConfig.flags.value().getTag() == AudioIoFlags::Tag::input)
+            {
+                LOG(INFO) << __func__ << " INPUT Stream" << " SinkMetaData : "
+                          << sinkMetadata.toString().c_str();
+                if (sinkMetadata.tracks.size() > 0)
+                {
+                    auto inp_source = sinkMetadata.tracks[0].source;
+                    audio_source_t source = getHalInputSourceId(inp_source);
+                    LOG(INFO) << __func__ << "HAL source identified is " << source;
+                    platform_stream.source = source;
+                }
+                platform_stream.in_flags = inpflagconverter(mixPortConfig);
+                platform_stream.channel_mask =
+                    getHalInChannelLayout(mixPortConfig.channelMask.value());
+            }
+            LOG(INFO) << __func__ << " Stream open request got with : "
+                << "SR = " << platform_stream.sample_rate << " "
+                << "CM = " << platform_stream.channel_mask << " "
+                << "FMT = " << platform_stream.format << " "
+                << "in Flags = " << platform_stream.in_flags << " "
+                << "Type = " << platform_stream.type;
+            tag = mapTaginPlatform(platform_elite_apis.platform_get_usecase(
+                         platform_stream, &uc_handle, 1, int32_t(AudioDeviceType::IN_MICROPHONE)));
+            LOG(INFO) << __func__ << " stream_handle " << uc_handle;
+            HalUcHandle = uc_handle;
+        }
+    }
+    else if (audioDevice.size() == 0) {
+        LOG(ERROR) << __func__ << " No devices found";
+    }
+    else {
+        LOG(ERROR) << __func__ << " Multiple devices found";
+    }
+}
+
 
 
 pid_t StreamWorkerCommonLogic::getTid() const {
@@ -770,6 +1023,14 @@ StreamInWorkerLogic::Status StreamInWorkerLogic::cycle() {
         case Tag::standby:
             if (mState == StreamDescriptor::State::IDLE) {
                 populateReply(&reply, mIsConnected);
+
+                LOG(INFO) << __func__ << " Stream(IDLE) platform_in_standby for handle : "
+                          << (void*)(mContext->HalUcHandle);
+                if (mContext->mIsConfigured || (NULL != mContext->HalUcHandle)) {
+                    platform_elite_apis.platform_in_standby(mContext->HalUcHandle);
+                    mContext->mIsConfigured = false;
+                }
+
                 if (::android::status_t status = mDriver->standby(); status == ::android::OK) {
                     mState = StreamDescriptor::State::STANDBY;
                 } else {
@@ -782,6 +1043,15 @@ StreamInWorkerLogic::Status StreamInWorkerLogic::cycle() {
             break;
         case Tag::pause:
             if (mState == StreamDescriptor::State::ACTIVE) {
+
+
+                LOG(INFO) << __func__ << " Stream(PAUSE) platform_in_standby for handle : "
+                          << (void*)(mContext->HalUcHandle);
+                if (mContext->mIsConfigured || (NULL != mContext->HalUcHandle)) {
+                    platform_elite_apis.platform_in_standby(mContext->HalUcHandle);
+                    mContext->mIsConfigured = false;
+                }
+
                 if (::android::status_t status = mDriver->pause(); status == ::android::OK) {
                     populateReply(&reply, mIsConnected);
                     mState = StreamDescriptor::State::PAUSED;
@@ -825,16 +1095,55 @@ bool StreamInWorkerLogic::read(size_t clientSize, StreamDescriptor::Reply* reply
 
     const bool isConnected = mIsConnected;
     const size_t frameSize = mContext->getFrameSize();
+    size_t chunk_size = 0;
     size_t actualFrameCount = 0;
     bool fatal = false;
     int32_t latency = mContext->getNominalLatencyMs();
     if (isConnected) {
-        if (::android::status_t status = mDriver->transfer(mDataBuffer.get(), byteCount / frameSize,
-                                                           &actualFrameCount, &latency);
-            status != ::android::OK) {
-            fatal = true;
-            LOG(ERROR) << __func__ << ": read failed: " << status;
+
+        struct pcm_config pcm_config_in;
+
+        for (size_t i = 0; i < byteCount; ++i) mDataBuffer[i] = 0;
+
+        platform_elite_apis.platform_get_param(
+            mContext->HalUcHandle, PARAM_ID_IN_PCM_CONFIG, (void*)(&pcm_config_in));
+        chunk_size = byteCount/frameSize;
+
+        if (!mContext->mIsConfigured ) {
+            platform_elite_apis.platform_start_stream(mContext->HalUcHandle, true);
+            LOG(INFO) << __func__ << " platform_start_stream " << (void*)(mContext->HalUcHandle)
+                      << " SampleRate = " << mContext->getSampleRate() << " frame_size = "
+                      << frameSize << " chunk_size = " << chunk_size;
+
+            mContext->mIsConfigured = true;
+            mContext->mIsCapture = true;
+            LOG(DEBUG) << __func__ <<" frame_size = " << frameSize << " chunk_size = "
+                       << chunk_size << " byteCount = " << byteCount << " period_size = "
+                       << pcm_config_in.period_size << " period_count = "
+                       << pcm_config_in.period_count;
         }
+
+            
+        if((pcm_config_in.period_size > 0) && (pcm_config_in.period_count > 0)
+            && (chunk_size > pcm_config_in.period_size)) {
+            chunk_size = chunk_size/pcm_config_in.period_size;
+            if(chunk_size > (pcm_config_in.period_count/2)) {
+                chunk_size = pcm_config_in.period_count/2;
+            }
+            chunk_size *= pcm_config_in.period_size * frameSize;
+        }
+
+        int read_bytes = platform_elite_apis.platform_stream_read(
+             mContext->HalUcHandle, mDataBuffer.get(), chunk_size);          
+
+        if(read_bytes >= 0) {
+            actualFrameCount = read_bytes/frameSize;
+        } else {
+            actualFrameCount = 0;
+        }
+        LOG(VERBOSE) << __func__ << " platform_stream_read " << (void*)(mContext->HalUcHandle)
+                     << " req bytes = " << chunk_size << " read_bytes = " << read_bytes
+                     << " actualFrameCount " << actualFrameCount;
     } else {
         usleep(3000);  // Simulate blocking transfer delay.
         for (size_t i = 0; i < byteCount; ++i) mDataBuffer[i] = 0;
@@ -1066,9 +1375,17 @@ StreamOutWorkerLogic::Status StreamOutWorkerLogic::cycle() {
             }
 
             if(mContext->mIsCapture == false) {
-                LOG(INFO) << __func__ << " platform_out_standby for handle = " << (void*)(mContext->HalUcHandle);
+                LOG(INFO) << __func__ << " platform_out_standby for handle = "
+                          << (void*)(mContext->HalUcHandle);
                 if (mContext->mIsConfigured || (NULL != mContext->HalUcHandle)) {
                     platform_elite_apis.platform_out_standby(mContext->HalUcHandle);
+                    mContext->mIsConfigured = false;
+                }
+            } else {
+                LOG(INFO) << __func__ << " platform_in_standby for handle = "
+                          << (void*)(mContext->HalUcHandle);
+                if (mContext->mIsConfigured || (NULL != mContext->HalUcHandle)) {
+                    platform_elite_apis.platform_in_standby(mContext->HalUcHandle);
                     mContext->mIsConfigured = false;
                 }
             }
@@ -1131,13 +1448,15 @@ bool StreamOutWorkerLogic::write(size_t clientSize, StreamDescriptor::Reply* rep
         if (isConnected) {
             {
                 if (!mContext->mIsConfigured) {
-				    LOG(INFO) << __func__ << " platform_start_stream for handle " << (void*)(mContext->HalUcHandle);
+                    LOG(INFO) << __func__ << " platform_start_stream for handle "
+                              << (void*)(mContext->HalUcHandle);
                     platform_elite_apis.platform_start_stream(mContext->HalUcHandle, false);
                     mContext->mIsConfigured = true;
                     mContext->mIsCapture = false;
                 }
 
-                platform_elite_apis.platform_stream_write(mContext->HalUcHandle, mDataBuffer.get(), byteCount / frameSize);
+                platform_elite_apis.platform_stream_write(mContext->HalUcHandle,
+                                                          mDataBuffer.get(), byteCount / frameSize);
                 actualFrameCount = byteCount / frameSize;
             }
             auto streamDataProcessor = mContext->getStreamDataProcessor().lock();
