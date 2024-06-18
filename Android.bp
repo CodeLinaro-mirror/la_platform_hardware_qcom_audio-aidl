@@ -76,6 +76,8 @@ cc_library {
         "SoundDose.cpp",
         "Stream.cpp",
         "StreamSwitcher.cpp",
+        "StreamLegacy.cpp",
+        "Platform.cpp",
         "Telephony.cpp",
         "XsdcConversion.cpp",
         "alsa/Mixer.cpp",
