@@ -554,8 +554,15 @@ ndk::ScopedAStatus Module::getTelephony(std::shared_ptr<ITelephony>* _aidl_retur
 }
 
 ndk::ScopedAStatus Module::getBluetooth(std::shared_ptr<IBluetooth>* _aidl_return) {
-    *_aidl_return = nullptr;
-    LOG(DEBUG) << __func__ << ": " << mType << ": returning null";
+    if (!mBluetooth) {
+        LOG(ERROR) << __func__
+                   << ": creating instance of mBluetooth : ";
+        mBluetooth = ndk::SharedRefBase::make<Bluetooth>();
+    }
+    *_aidl_return = mBluetooth.getInstance();
+    LOG(DEBUG) << __func__
+               << ": returning instance of IBluetooth : " << _aidl_return->get()->asBinder().get();
+
     return ndk::ScopedAStatus::ok();
 }
 

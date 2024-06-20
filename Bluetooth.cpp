@@ -12,12 +12,17 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Copyright (c) 2024, Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #define LOG_TAG "AHAL_Bluetooth"
 #include <android-base/logging.h>
 
 #include "core-impl/Bluetooth.h"
+#include <audio_hw.h>
 
 using aidl::android::hardware::audio::core::VendorParameter;
 using aidl::android::media::audio::common::Boolean;
@@ -31,7 +36,7 @@ Bluetooth::Bluetooth() {
     mScoConfig.isNrecEnabled = Boolean{false};
     mScoConfig.mode = ScoConfig::Mode::SCO;
     mHfpConfig.isEnabled = Boolean{false};
-    mHfpConfig.sampleRate = Int{8000};
+    mHfpConfig.sampleRate = Int{16000};
     mHfpConfig.volume = Float{HfpConfig::VOLUME_MAX};
 }
 
@@ -66,13 +71,27 @@ ndk::ScopedAStatus Bluetooth::setHfpConfig(const HfpConfig& in_config, HfpConfig
     }
 
     if (in_config.isEnabled.has_value()) {
+        LOG(DEBUG) << __func__ << ": isEnabled" << in_config.isEnabled.value().value;
         mHfpConfig.isEnabled = in_config.isEnabled;
+        if (in_config.isEnabled.value().value){
+            platform_elite_apis.platform_set_params("hfp_enable=true");
+        } else {
+            platform_elite_apis.platform_set_params("hfp_enable=false");
+        }
     }
     if (in_config.sampleRate.has_value()) {
         mHfpConfig.sampleRate = in_config.sampleRate;
+        std::string kvpair = "hfp_set_sampling_rate=";
+        kvpair += std::to_string(in_config.sampleRate.value().value);
+        LOG(DEBUG) << __func__ << ": received sampleRate " << in_config.sampleRate.value().value << "pair: " << kvpair;
+        platform_elite_apis.platform_set_params(kvpair.c_str());
     }
     if (in_config.volume.has_value()) {
         mHfpConfig.volume = in_config.volume;
+        std::string kvpair = "hfp_volume=";
+        kvpair += std::to_string(in_config.volume.value().value);
+        LOG(DEBUG) << __func__ << ": received volume " << in_config.volume.value().value << "pair: " << kvpair;
+        platform_elite_apis.platform_set_params("hfp_volume=15");
     }
     *_aidl_return = mHfpConfig;
     LOG(DEBUG) << __func__ << ": received " << in_config.toString() << ", returning "
