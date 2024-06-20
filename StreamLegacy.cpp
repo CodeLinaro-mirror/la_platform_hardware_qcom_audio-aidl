@@ -34,7 +34,6 @@ using aidl::android::hardware::audio::common::SourceMetadata;
 using aidl::android::media::audio::common::AudioDevice;
 using aidl::android::media::audio::common::AudioOffloadInfo;
 using aidl::android::media::audio::common::MicrophoneInfo;
-extern platform_elite_api_t platform_elite_apis;
 
 namespace aidl::android::hardware::audio::core {
 
