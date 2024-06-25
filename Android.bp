@@ -37,7 +37,6 @@ cc_defaults {
         "libxml2",
         "android.hardware.common-V2-ndk",
         "android.hardware.common.fmq-V1-ndk",
-        "qti-audio-types-aidl-V1-ndk",
     ],
     header_libs: [
         "libaudio_system_headers",
