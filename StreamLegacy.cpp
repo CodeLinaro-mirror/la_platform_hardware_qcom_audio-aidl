@@ -160,7 +160,7 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 ::android::status_t StreamLegacy::transfer(void* buffer, size_t frameCount,
                                         size_t* actualFrameCount, int32_t*) {
 
-    LOG(INFO) << __func__ << ": prasanna transfer from StreamLegacy";
+    LOG(VERBOSE) << __func__ << ": transfer from StreamLegacy";
 
     if (!mIsInitialized) {
         LOG(FATAL) << __func__ << ": must not happen for an uninitialized driver";
@@ -229,6 +229,8 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
 void StreamLegacy::shutdown() {
     mIsInitialized = false;
+    if(mIsInput)
+        platform_elite_apis.platform_close_input_stream(this->HalUcHandle);
 }
 
 
@@ -257,14 +259,6 @@ StreamInLegacy::StreamInLegacy(StreamContext&& context, const SinkMetadata& sink
                                  const std::vector<MicrophoneInfo>& microphones)
     : StreamIn(std::move(context), microphones),
       StreamSwitcher(&mContextInstance, sinkMetadata){
-
-    // LOG(INFO) << __func__ << " ConnectedDevices = " << getContext().inAudioDevices.size()
-    //       << " context " << &context;
-    // mContextInstance.getUsecaseCapture(
-    //                 *(getContext().inAudioPortConfig),
-    //                 getContext().inAudioDevices,
-    //                 sinkMetadata
-    //                 );
 }
 
 StreamSwitcher::DeviceSwitchBehavior StreamInLegacy::switchCurrentStream(

@@ -13,7 +13,7 @@
 #include <cutils/properties.h>
 #include <utils/SystemClock.h>
 #include <utils/Trace.h>
-
+#include <string>
 #include "core-impl/Stream.h"
 #include "core-impl/Platform.h"
 
@@ -75,6 +75,24 @@ std::map<T, S> make_ReverseMap(const std::vector<std::pair<S, T>>& v) {
     return result;
 }
 
+
+struct DeviceTypeCompare {
+    bool operator()(AudioDeviceType d1, AudioDeviceType d2) const {
+        return d1 < d2;
+    }
+};
+
+
+
+std::map<::aidl::android::media::audio::common::AudioDeviceType,audio_devices_t,DeviceTypeCompare>
+    deviceMap = {
+        {AudioDeviceType::IN_MICROPHONE,AUDIO_DEVICE_IN_BUILTIN_MIC},
+        {AudioDeviceType::IN_FM_TUNER,AUDIO_DEVICE_IN_FM_TUNER},
+        {AudioDeviceType::IN_ECHO_REFERENCE,AUDIO_DEVICE_IN_ECHO_REFERENCE},
+        {AudioDeviceType::IN_SUBMIX,AUDIO_DEVICE_NONE },
+        {AudioDeviceType::IN_BUS,AUDIO_DEVICE_IN_BUS}
+};
+
 // AudioFormat Conversions
 AudioFormatDescription make_AudioFormatDescription(AudioFormatType type) {
     AudioFormatDescription result;
@@ -131,22 +149,22 @@ FormatPairsElite getFormatPairsElite() {
 using InSourcePair = std::pair<audio_source_t, AudioSource>;
 using InSourcePairs = std::vector<InSourcePair>;
 const InSourcePairs& getInSourcepairs() {
-	static const InSourcePairs pairs = {{
-		{AUDIO_SOURCE_DEFAULT, AudioSource::DEFAULT},
-		{AUDIO_SOURCE_MIC, AudioSource::MIC},
-		{AUDIO_SOURCE_VOICE_UPLINK, AudioSource::VOICE_UPLINK},
-		{AUDIO_SOURCE_VOICE_DOWNLINK, AudioSource::VOICE_DOWNLINK},
-		{AUDIO_SOURCE_VOICE_CALL, AudioSource::VOICE_CALL},
-		{AUDIO_SOURCE_CAMCORDER, AudioSource::CAMCORDER},
-		{AUDIO_SOURCE_VOICE_RECOGNITION, AudioSource::VOICE_RECOGNITION},
-		{AUDIO_SOURCE_VOICE_COMMUNICATION, AudioSource::VOICE_COMMUNICATION},
-		{AUDIO_SOURCE_REMOTE_SUBMIX, AudioSource::REMOTE_SUBMIX},
-		{AUDIO_SOURCE_UNPROCESSED, AudioSource::UNPROCESSED},
-		{AUDIO_SOURCE_VOICE_PERFORMANCE, AudioSource::VOICE_PERFORMANCE},
-		{AUDIO_SOURCE_ECHO_REFERENCE, AudioSource::ECHO_REFERENCE},
-		{AUDIO_SOURCE_FM_TUNER, AudioSource::FM_TUNER},
-	}};
-	return pairs;
+    static const InSourcePairs pairs = {{
+        {AUDIO_SOURCE_DEFAULT, AudioSource::DEFAULT},
+        {AUDIO_SOURCE_MIC, AudioSource::MIC},
+        {AUDIO_SOURCE_VOICE_UPLINK, AudioSource::VOICE_UPLINK},
+        {AUDIO_SOURCE_VOICE_DOWNLINK, AudioSource::VOICE_DOWNLINK},
+        {AUDIO_SOURCE_VOICE_CALL, AudioSource::VOICE_CALL},
+        {AUDIO_SOURCE_CAMCORDER, AudioSource::CAMCORDER},
+        {AUDIO_SOURCE_VOICE_RECOGNITION, AudioSource::VOICE_RECOGNITION},
+        {AUDIO_SOURCE_VOICE_COMMUNICATION, AudioSource::VOICE_COMMUNICATION},
+        {AUDIO_SOURCE_REMOTE_SUBMIX, AudioSource::REMOTE_SUBMIX},
+        {AUDIO_SOURCE_UNPROCESSED, AudioSource::UNPROCESSED},
+        {AUDIO_SOURCE_VOICE_PERFORMANCE, AudioSource::VOICE_PERFORMANCE},
+        {AUDIO_SOURCE_ECHO_REFERENCE, AudioSource::ECHO_REFERENCE},
+        {AUDIO_SOURCE_FM_TUNER, AudioSource::FM_TUNER},
+    }};
+    return pairs;
 }
 
 using ChLayoutPair = std::pair<audio_channel_mask_t, AudioChannelLayout>;
@@ -157,26 +175,26 @@ const ChLayoutPairs& getOutChLayoutPairs() {
     // TODO expand the support
     static const ChLayoutPairs pairs = {{
         {AUDIO_CHANNEL_OUT_MONO,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_MONO)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_MONO)},
         {AUDIO_CHANNEL_OUT_STEREO,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_STEREO)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_STEREO)},
         {AUDIO_CHANNEL_OUT_2POINT1,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_2POINT1)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_2POINT1)},
         {AUDIO_CHANNEL_OUT_TRI,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_TRI)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_TRI)},
         {AUDIO_CHANNEL_OUT_SURROUND,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_SURROUND)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_SURROUND)},
         {AUDIO_CHANNEL_OUT_5POINT1,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_5POINT1)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_5POINT1)},
         {AUDIO_CHANNEL_OUT_7POINT1,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_7POINT1)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_7POINT1)},
     }};
     return pairs;
 }
@@ -185,17 +203,31 @@ const ChLayoutPairs& getInChLayoutPairs() {
     // TODO expand the support
     static const ChLayoutPairs pairs = {{
         {AUDIO_CHANNEL_IN_MONO,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_MONO)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_MONO)},
         {AUDIO_CHANNEL_IN_STEREO,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_STEREO)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_STEREO)},
         {AUDIO_CHANNEL_IN_TRI,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_TRI)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_TRI)},
         {AUDIO_CHANNEL_IN_5POINT1,
-	AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
-		AudioChannelLayout::LAYOUT_5POINT1)},
+    AudioChannelLayout::make<AudioChannelLayout::Tag::layoutMask>(
+        AudioChannelLayout::LAYOUT_5POINT1)},
+
+    // Index masks
+        {AUDIO_CHANNEL_INDEX_MASK_1,
+    AudioChannelLayout::make<AudioChannelLayout::Tag::indexMask>(
+        AudioChannelLayout::INDEX_MASK_1)},
+        {AUDIO_CHANNEL_INDEX_MASK_2,
+    AudioChannelLayout::make<AudioChannelLayout::Tag::indexMask>(
+        AudioChannelLayout::INDEX_MASK_2)},
+        {AUDIO_CHANNEL_INDEX_MASK_3,
+    AudioChannelLayout::make<AudioChannelLayout::Tag::indexMask>(
+        AudioChannelLayout::INDEX_MASK_3)},
+        {AUDIO_CHANNEL_INDEX_MASK_4,
+    AudioChannelLayout::make<AudioChannelLayout::Tag::indexMask>(
+        AudioChannelLayout::INDEX_MASK_4)}
     }};
     return pairs;
 }
@@ -237,11 +269,11 @@ void Platform::initializeMaps() {
 }
 
 Platform::Platform(){
-    LOG(INFO) << __func__ << "Platform constructor "<<this;
+    LOG(INFO) << __func__ << " Platform constructor "<<this;
     this->initializeMaps();
 }
 Platform::~Platform(){
-    LOG(INFO) << __func__ << "Platform destructor";
+    LOG(INFO) << __func__ << " Platform destructor";
 }
 
 
@@ -486,7 +518,7 @@ audio_channel_mask_t Platform::getHalInChannelLayout(
         LOG(ERROR) << __func__
                    << " failed to find corressponding hal channel layout for " << " : "
                    << AUDIO_CHANNEL_IN_MONO <<  " : "
-                   << AudioChannelLayout::LAYOUT_MONO << " :: " 
+                   << AudioChannelLayout::LAYOUT_MONO << " :: "
                    << AUDIO_CHANNEL_IN_STEREO <<  " : "
                    << AudioChannelLayout::LAYOUT_STEREO << " :: "
                    << AUDIO_CHANNEL_IN_TRI << AudioChannelLayout::LAYOUT_TRI
@@ -563,11 +595,16 @@ void Platform::getUsecaseCapture(
         static_cast<int32_t>(1 << flagCastToint(AudioInputFlags::MMAP_NOIRQ));
 
     if (audioDevice.size() == 1) {
-        LOG (INFO) << __func__ <<" connection = " << audioDevice[0].type.connection;
-        if (audioDevice[0].type.connection == "bus")
+        std::string devicAddress = audioDevice[0].address.get<AudioDeviceAddress::Tag::id>();
+        bool isBusType = (std::string::npos != devicAddress.find("BUS")) ? true : false;
+
+        LOG (INFO) << __func__ <<" AudioDeviceAddress = " << devicAddress;
+        LOG (INFO) << __func__ <<" Type is: "<< audioDevice[0].type.toString().c_str();
+
+        if (isBusType)
         {
-            LOG (INFO) << __func__ << " Address = "
-                << audioDevice[0].address.get<AudioDeviceAddress::Tag::id>();
+            // LOG (INFO) << __func__ << " Address = "
+            //     << audioDevice[0].address.get<AudioDeviceAddress::Tag::id>();
             platform_stream_t platform_stream;
             platform_stream.sample_rate = mixPortConfig.sampleRate.value().value;
             const auto halFormat = getHalFormatId(mixPortConfig.format.value());
@@ -590,6 +627,8 @@ void Platform::getUsecaseCapture(
                 platform_stream.in_flags = inpflagconverter(mixPortConfig);
                 platform_stream.channel_mask = getHalInChannelLayout(
                     mixPortConfig.channelMask.value());
+                platform_stream.device_type = deviceMap[audioDevice[0].type.type];
+
             //tag = AudioUsecase::Tag::PCM_RECORD;
             }
             LOG(INFO) << __func__ << " Stream open request got with : "
@@ -605,15 +644,12 @@ void Platform::getUsecaseCapture(
             //*(uc_handle)->stream_type = int32_t(AudioDeviceType::NONE);
         }
         else{
-            LOG (INFO) << __func__ << " Address = "
-                << audioDevice[0].address.get<AudioDeviceAddress::Tag::id>() <<" Type is: "
-                << audioDevice[0].type.toString().c_str();
             platform_stream_t platform_stream;
             platform_stream.sample_rate = mixPortConfig.sampleRate.value().value;
             const auto halFormat = getHalFormatId(mixPortConfig.format.value());
             platform_stream.format = halFormat;
-            //platform_stream.bus_address = audioDevice[0].address.
-                                                //get<AudioDeviceAddress::Tag::id>().c_str();
+            //TODO check if bus_address can be same as type
+            platform_stream.bus_address = std::to_string(int32_t(audioDevice[0].type.type)).c_str();
             if(audioDevice[0].type.type == AudioDeviceType::IN_MICROPHONE)
             {
                 platform_stream.type = int32_t(AudioDeviceType::IN_MICROPHONE);
@@ -634,6 +670,7 @@ void Platform::getUsecaseCapture(
                 platform_stream.in_flags = inpflagconverter(mixPortConfig);
                 platform_stream.channel_mask =
                         getHalInChannelLayout(mixPortConfig.channelMask.value());
+                platform_stream.device_type = deviceMap[audioDevice[0].type.type];
             //tag = AudioUsecase::Tag::PCM_RECORD;
             }
             LOG(INFO) << __func__ << " Stream open request got with : "
@@ -647,8 +684,9 @@ void Platform::getUsecaseCapture(
             //tag = Usecase::PCM_RECORD;
             LOG(INFO) << __func__ << " stream_handle " << uc_handle;
             //*(uc_handle)->stream_type = int32_t(AudioDeviceType::IN_MICROPHONE);
-            *HalUcHandle = uc_handle;
         }
+         *HalUcHandle = uc_handle;
+
     }
     else if (audioDevice.size() == 0) {
         LOG(ERROR) << __func__ << " No devices found";
