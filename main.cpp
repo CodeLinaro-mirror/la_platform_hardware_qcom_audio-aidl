@@ -151,7 +151,7 @@ int load_platform_elite_library(void)
         goto RET_FAILURE;
     }
     if(rc = !(platform_elite_apis.platform_set_params =
-        (int (*)(const char *))dlsym(libEliteHandle, "platform_set_params"))) {
+        (int (*)(platform_param_id_t, void*))dlsym(libEliteHandle, "platform_set_params"))) {
         LOG(ERROR) << __func__ << "Failed to find : " << "platform_set_params";
         goto RET_FAILURE;
     }

@@ -74,9 +74,9 @@ ndk::ScopedAStatus Bluetooth::setHfpConfig(const HfpConfig& in_config, HfpConfig
         LOG(DEBUG) << __func__ << ": isEnabled" << in_config.isEnabled.value().value;
         mHfpConfig.isEnabled = in_config.isEnabled;
         if (in_config.isEnabled.value().value){
-            platform_elite_apis.platform_set_params("hfp_enable=true");
+            platform_elite_apis.platform_set_params(PARAM_ID_HFP_CONFIG,(void *)"hfp_enable=true");
         } else {
-            platform_elite_apis.platform_set_params("hfp_enable=false");
+            platform_elite_apis.platform_set_params(PARAM_ID_HFP_CONFIG,(void *)"hfp_enable=false");
         }
     }
     if (in_config.sampleRate.has_value()) {
@@ -84,14 +84,14 @@ ndk::ScopedAStatus Bluetooth::setHfpConfig(const HfpConfig& in_config, HfpConfig
         std::string kvpair = "hfp_set_sampling_rate=";
         kvpair += std::to_string(in_config.sampleRate.value().value);
         LOG(DEBUG) << __func__ << ": received sampleRate " << in_config.sampleRate.value().value << "pair: " << kvpair;
-        platform_elite_apis.platform_set_params(kvpair.c_str());
+        platform_elite_apis.platform_set_params(PARAM_ID_HFP_CONFIG,(void *)kvpair.c_str());
     }
     if (in_config.volume.has_value()) {
         mHfpConfig.volume = in_config.volume;
         std::string kvpair = "hfp_volume=";
         kvpair += std::to_string(in_config.volume.value().value);
         LOG(DEBUG) << __func__ << ": received volume " << in_config.volume.value().value << "pair: " << kvpair;
-        platform_elite_apis.platform_set_params("hfp_volume=15");
+        platform_elite_apis.platform_set_params(PARAM_ID_HFP_CONFIG,(void *)"hfp_volume=15");
     }
     *_aidl_return = mHfpConfig;
     LOG(DEBUG) << __func__ << ": received " << in_config.toString() << ", returning "

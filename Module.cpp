@@ -1215,6 +1215,7 @@ ndk::ScopedAStatus Module::setAudioPortConfigImpl(
     if (in_requested.gain.has_value()) {
         // Let's pretend that gain can always be applied.
         out_suggested->gain = in_requested.gain.value();
+        int32_t result = setPortConfig(in_requested);
     }
 
     if (in_requested.ext.getTag() != AudioPortExt::Tag::unspecified) {
@@ -1674,6 +1675,12 @@ std::vector<MicrophoneInfo> Module::getMicrophoneInfos() {
             }
         }
     }
+    return result;
+}
+
+int Module::setPortConfig(const AudioPortConfig& ReqPortConfig)
+{
+    int result = 0;
     return result;
 }
 

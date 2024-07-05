@@ -41,6 +41,8 @@ class ModulePrimary final : public Module {
             std::shared_ptr<StreamOut>* result) override;
     int32_t getNominalLatencyMs(
             const ::aidl::android::media::audio::common::AudioPortConfig& portConfig) override;
+    int32_t setPortConfig(
+            const ::aidl::android::media::audio::common::AudioPortConfig& ReqPortConfig) override;
 
   private:
     ChildInterface<ITelephony> mTelephony;

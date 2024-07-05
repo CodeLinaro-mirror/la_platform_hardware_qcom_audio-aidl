@@ -32,6 +32,7 @@
 #include "core-impl/Telephony.h"
 #include "core-impl/ModuleStub.h"
 #include <audio_hw.h>
+#include <media/AidlConversionCppNdk.h>
 
 using aidl::android::hardware::audio::common::SinkMetadata;
 using aidl::android::hardware::audio::common::SourceMetadata;
@@ -39,6 +40,7 @@ using aidl::android::media::audio::common::AudioOffloadInfo;
 using aidl::android::media::audio::common::AudioPort;
 using aidl::android::media::audio::common::AudioPortConfig;
 using aidl::android::media::audio::common::MicrophoneInfo;
+using aidl::android::media::audio::common::AudioIoFlags;
 
 extern platform_elite_api_t platform_elite_apis;
 
@@ -81,6 +83,18 @@ ndk::ScopedAStatus ModulePrimary::createOutputStream(
                                                   offloadInfo);
 
     return result1;
+}
+
+int ModulePrimary::setPortConfig(const AudioPortConfig& ReqPortConfig)
+{
+    struct audio_port_config config;
+    int result = 0;
+    int32_t portId;
+    bool isInput = ReqPortConfig.flags->getTag() == AudioIoFlags::Tag::input;
+    ::aidl::android::aidl2legacy_AudioPortConfig_audio_port_config(
+                    ReqPortConfig, isInput, &config, &portId /*portId*/);
+    result = platform_elite_apis.platform_set_params(PARAM_ID_GAIN_CONFIG,&config);
+    return result;
 }
 
 int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig&) {
