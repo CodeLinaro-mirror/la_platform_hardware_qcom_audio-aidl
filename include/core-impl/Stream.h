@@ -196,7 +196,9 @@ StreamContext(StreamContext&& other)
     ::aidl::android::media::audio::common::AudioPortConfig *inAudioPortConfig;
     std::vector<::aidl::android::media::audio::common::AudioDevice> inAudioDevices;
 
-
+    void* HalUcHandle{nullptr};
+    bool mIsConfigured{false};
+    bool mIsCapture{false};
 
   private:
     // Fields are non const to allow move assignment.
@@ -525,7 +527,8 @@ class StreamCommonImpl : virtual public StreamCommonInterface, virtual public Dr
     virtual void onClose(StreamDescriptor::State statePriorToClosing) = 0;
     void stopWorker();
 
-    const StreamContext& mContext;
+    //TODO check if const can be used
+    StreamContext& mContext;
     Metadata mMetadata;
     std::unique_ptr<StreamWorkerInterface> mWorker;
     ChildInterface<StreamCommonDelegator> mCommon;
@@ -535,6 +538,9 @@ class StreamCommonImpl : virtual public StreamCommonInterface, virtual public Dr
 // Note: 'StreamIn/Out' can not be used on their own. Instead, they must be used for defining
 // concrete input/output stream implementations.
 class StreamIn : virtual public StreamCommonInterface, public BnStreamIn {
+  public:
+        virtual ndk::ScopedAStatus configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                    int32_t* flags, int32_t* bufferSizeFrames);
   protected:
     void defaultOnClose();
 
@@ -576,6 +582,9 @@ class StreamInHwGainHelper {
 };
 
 class StreamOut : virtual public StreamCommonInterface, public BnStreamOut {
+  public:
+    virtual ndk::ScopedAStatus configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                    int32_t* flags, int32_t* bufferSizeFrames);
   protected:
     void defaultOnClose();
 

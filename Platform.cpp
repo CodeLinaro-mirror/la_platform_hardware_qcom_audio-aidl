@@ -90,7 +90,10 @@ std::map<::aidl::android::media::audio::common::AudioDeviceType,audio_devices_t,
         {AudioDeviceType::IN_FM_TUNER,AUDIO_DEVICE_IN_FM_TUNER},
         {AudioDeviceType::IN_ECHO_REFERENCE,AUDIO_DEVICE_IN_ECHO_REFERENCE},
         {AudioDeviceType::IN_SUBMIX,AUDIO_DEVICE_NONE },
-        {AudioDeviceType::IN_BUS,AUDIO_DEVICE_IN_BUS}
+        {AudioDeviceType::IN_BUS,AUDIO_DEVICE_IN_BUS},
+        {AudioDeviceType::OUT_SPEAKER,AUDIO_DEVICE_OUT_SPEAKER},
+        {AudioDeviceType::OUT_DEVICE,AUDIO_DEVICE_OUT_BUS}
+
 };
 
 // AudioFormat Conversions
@@ -142,6 +145,8 @@ FormatPairsElite getFormatPairsElite() {
          make_AudioFormatDescription(PcmType::INT_24_BIT)},
         {AUDIO_FORMAT_AAC,
          make_AudioFormatDescription(android::MEDIA_MIMETYPE_AUDIO_AAC_LC)},
+        {AUDIO_FORMAT_MP3,
+         make_AudioFormatDescription(android::MEDIA_MIMETYPE_AUDIO_MPEG)}
     }};
     return pairs;
 }
@@ -415,9 +420,11 @@ audio_output_flags_t Platform::opflagconverter(
         {
             return AUDIO_OUTPUT_FLAG_DIRECT_PCM;
         }
-        else if (outFlags == NoirqPlaybackFlags)
+        else if (outFlags == (NoirqPlaybackFlags|DirectPlaybackFlags))
         {
-            return AUDIO_OUTPUT_FLAG_MMAP_NOIRQ;
+            return static_cast<audio_output_flags_t>(
+                static_cast<int>(AUDIO_OUTPUT_FLAG_MMAP_NOIRQ)|
+                static_cast<int>(AUDIO_OUTPUT_FLAG_DIRECT));
         }
         else if (outFlags == RXPlaybackFlags)
         {

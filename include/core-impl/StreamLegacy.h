@@ -39,6 +39,7 @@ class StreamLegacy : public StreamCommonImpl {
     ::android::status_t start() override;
     ::android::status_t transfer(void* buffer, size_t frameCount, size_t* actualFrameCount,
                                  int32_t* latencyMs) override;
+    ::android::status_t refinePosition(StreamDescriptor::Position* position) override;
     void shutdown() override;
 
   private:
@@ -50,9 +51,7 @@ class StreamLegacy : public StreamCommonImpl {
     bool mIsInitialized = false;  // Used for validating the state machine logic.
     bool mIsStandby = true;       // Used for validating the state machine logic.
     Platform mPlatform{Platform::getInstance()};
-    void* HalUcHandle{nullptr};
-    bool mIsConfigured{false};
-    bool mIsCapture{false};
+
 };
 
 class StreamOutLegacy final : public StreamOut, public StreamSwitcher{
@@ -61,6 +60,9 @@ class StreamOutLegacy final : public StreamOut, public StreamSwitcher{
             const ::aidl::android::hardware::audio::common::SourceMetadata& sourceMetadata,
             const std::optional<::aidl::android::media::audio::common::AudioOffloadInfo>&
                      offloadInfo);
+        ndk::ScopedAStatus configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                            int32_t* flags,
+                                                            int32_t* bufferSizeFrames) override;
     private:
         DeviceSwitchBehavior switchCurrentStream(
             const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices
@@ -79,6 +81,9 @@ class StreamInLegacy final : public StreamIn, public StreamSwitcher{
         StreamInLegacy(StreamContext&& context,
             const ::aidl::android::hardware::audio::common::SinkMetadata& sinkMetadata,
             const std::vector<::aidl::android::media::audio::common::MicrophoneInfo>& microphones);
+        ndk::ScopedAStatus configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                            int32_t* flags,
+                                                            int32_t* bufferSizeFrames) override;
     private:
         DeviceSwitchBehavior switchCurrentStream(
             const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices

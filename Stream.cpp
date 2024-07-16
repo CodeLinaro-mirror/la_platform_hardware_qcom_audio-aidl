@@ -170,7 +170,7 @@ void StreamWorkerCommonLogic::populateReply(StreamDescriptor::Reply* reply,
     if (isConnected) {
         reply->observable.frames = mContext->getFrameCount();
         reply->observable.timeNs = ::android::uptimeNanos();
-        if (auto status = mDriver->refinePosition(&reply->observable); status == ::android::OK) {
+        if (auto status = mDriver->refinePosition(&reply->hardware); status == ::android::OK) {
             return;
         }
     }
@@ -863,6 +863,12 @@ StreamIn::StreamIn(StreamContext&& context, const std::vector<MicrophoneInfo>& m
     LOG(DEBUG) << __func__;
 }
 
+ndk::ScopedAStatus StreamIn::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                         int32_t* flags,
+                                                          int32_t* bufferSizeFrames) {
+     return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+}
+
 void StreamIn::defaultOnClose() {
     mContextInstance.reset();
 }
@@ -949,6 +955,15 @@ StreamOut::StreamOut(StreamContext&& context, const std::optional<AudioOffloadIn
     : mContextInstance(std::move(context)), mOffloadInfo(offloadInfo) {
     LOG(DEBUG) << __func__;
 }
+
+
+
+ndk::ScopedAStatus StreamOut::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                         int32_t* flags,
+                                                          int32_t* bufferSizeFrames) {
+     return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+}
+
 
 void StreamOut::defaultOnClose() {
     mContextInstance.reset();

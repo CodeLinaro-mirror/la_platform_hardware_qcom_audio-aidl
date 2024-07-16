@@ -49,12 +49,12 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
         mPlatform.getUsecaseRender(
                             *(getContext().inAudioPortConfig),
                             getContext().inAudioDevices,
-                        &this->HalUcHandle);
+                        &mContext.HalUcHandle);
     else
         mPlatform.getUsecaseCapture(
                         *(getContext().inAudioPortConfig),
                         getContext().inAudioDevices,
-                        metadata,&this->HalUcHandle);
+                        metadata,&mContext.HalUcHandle);
 }
 
 ::android::status_t StreamLegacy::init() {
@@ -79,6 +79,16 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
     return ::android::OK;
 }
 
+::android::status_t StreamLegacy::refinePosition(StreamDescriptor::Position* position) {
+    //TODO handle return here
+    if (mIsInput)
+        platform_elite_apis.platform_in_get_mmap_position(
+                mContext.HalUcHandle,&position->frames,&position->timeNs);
+    else
+        platform_elite_apis.platform_out_get_mmap_position(
+                mContext.HalUcHandle,&position->frames,&position->timeNs);
+    return ::android::OK;
+}
 ::android::status_t StreamLegacy::flush() {
     if (!mIsInitialized) {
         LOG(FATAL) << __func__ << ": must not happen for an uninitialized driver";
@@ -93,27 +103,27 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
     if(mIsInput){
         LOG(INFO) << __func__ << " Stream(PAUSE) platform_in_standby for handle : "
-            << (void*)(this->HalUcHandle);
-        if (this->mIsConfigured || (NULL != this->HalUcHandle)) {
-            platform_elite_apis.platform_in_standby(this->HalUcHandle);
-            this->mIsConfigured = false;
+            << (void*)(mContext.HalUcHandle);
+        if (mContext.mIsConfigured || (NULL !=mContext.HalUcHandle)) {
+            platform_elite_apis.platform_in_standby(mContext.HalUcHandle);
+           mContext.mIsConfigured = false;
         }
     }else{
         LOG(INFO) << __func__ << " Stream(PAUSE) platform_in_standby for handle : "
-            << (void*)(this->HalUcHandle);
-        if(this->mIsCapture == false) {
+            << (void*)(mContext.HalUcHandle);
+        if(mContext.mIsCapture == false) {
             LOG(INFO) << __func__ << " platform_out_standby for handle = "
-                << (void*)(this->HalUcHandle);
-            if (this->mIsConfigured || (NULL != this->HalUcHandle)) {
-                platform_elite_apis.platform_out_standby(this->HalUcHandle);
-                this->mIsConfigured = false;
+                << (void*)(mContext.HalUcHandle);
+            if (mContext.mIsConfigured || (NULL !=mContext.HalUcHandle)) {
+                platform_elite_apis.platform_out_standby(mContext.HalUcHandle);
+               mContext.mIsConfigured = false;
             }
         } else {
             LOG(INFO) << __func__ << " platform_in_standby for handle = "
-                << (void*)(this->HalUcHandle);
-            if (this->mIsConfigured || (NULL != this->HalUcHandle)) {
-                platform_elite_apis.platform_in_standby(this->HalUcHandle);
-                this->mIsConfigured = false;
+                << (void*)(mContext.HalUcHandle);
+            if (mContext.mIsConfigured || (NULL !=mContext.HalUcHandle)) {
+                platform_elite_apis.platform_in_standby(mContext.HalUcHandle);
+               mContext.mIsConfigured = false;
             }
         }
 
@@ -128,16 +138,16 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
     if (mIsInput) {
         LOG(INFO) << __func__ << " Stream(IDLE) platform_in_standby for handle : "
-            << (void*)(this->HalUcHandle);
-        if (this->mIsConfigured || (NULL != this->HalUcHandle)) {
-            platform_elite_apis.platform_in_standby(this->HalUcHandle);
-            this->mIsConfigured = false;
+            << (void*)(mContext.HalUcHandle);
+        if (mContext.mIsConfigured || (NULL !=mContext.HalUcHandle)) {
+            platform_elite_apis.platform_in_standby(mContext.HalUcHandle);
+           mContext.mIsConfigured = false;
         }
     }else{
-        LOG(INFO) << __func__ << " platform_out_standby" << (void*)(this->HalUcHandle);
-        if (this->mIsConfigured || (NULL != this->HalUcHandle)) {
-            platform_elite_apis.platform_out_standby(this->HalUcHandle);
-            this->mIsConfigured = false;
+        LOG(INFO) << __func__ << " platform_out_standby" << (void*)(mContext.HalUcHandle);
+        if (mContext.mIsConfigured || (NULL !=mContext.HalUcHandle)) {
+            platform_elite_apis.platform_out_standby(mContext.HalUcHandle);
+           mContext.mIsConfigured = false;
         }
     }
 
@@ -176,16 +186,15 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
         //for (size_t i = 0; i < byteCount; ++i) mDataBuffer[i] = 0;
 
         platform_elite_apis.platform_get_param(
-                this->HalUcHandle, PARAM_ID_IN_PCM_CONFIG, (void*)(&pcm_config_in));
-        //frameCount = byteCount/frameSize;
+               mContext.HalUcHandle, PARAM_ID_IN_PCM_CONFIG, (void*)(&pcm_config_in));
 
-        if (!this->mIsConfigured ) {
-            platform_elite_apis.platform_start_stream(this->HalUcHandle, true);
-            LOG(INFO) << __func__ << " platform_start_stream " << (void*)(this->HalUcHandle)
+        if (!mContext.mIsConfigured ) {
+            platform_elite_apis.platform_start_stream(mContext.HalUcHandle, true);
+            LOG(INFO) << __func__ << " platform_start_stream " << (void*)(mContext.HalUcHandle)
                 << " SampleRate = " << " frame_size = " << frameSize << " frameCount = "
                 << frameCount;
-            this->mIsConfigured = true;
-            this->mIsCapture = true;
+           mContext.mIsConfigured = true;
+           mContext.mIsCapture = true;
             LOG(DEBUG) << __func__ <<" frame_size = " << frameSize << " frameCount = "
                 << frameCount<< " period_size = " << pcm_config_in.period_size
                 << " period_count = " << pcm_config_in.period_count;
@@ -201,25 +210,25 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
         }
 
         int read_bytes = platform_elite_apis.platform_stream_read(
-                this->HalUcHandle,byteBuffer, frameCount);
+               mContext.HalUcHandle,byteBuffer, frameCount);
         if(read_bytes >= 0) {
             *actualFrameCount = read_bytes/frameSize;
         } else {
             *actualFrameCount = 0;
         }
-        LOG(VERBOSE) << __func__ << " platform_stream_read " << (void*)(this->HalUcHandle)
+        LOG(VERBOSE) << __func__ << " platform_stream_read " << (void*)(mContext.HalUcHandle)
             << " req bytes = " << frameCount << " read_bytes = " << read_bytes
             << " actualFrameCount " << actualFrameCount;
 
     }else{
-        if (!this->mIsConfigured) {
+        if (!mContext.mIsConfigured) {
             LOG(INFO) << __func__ << " platform_start_stream for handle "
-                << (void*)(this->HalUcHandle);
-            platform_elite_apis.platform_start_stream(this->HalUcHandle, false);
-            this->mIsConfigured = true;
-            this->mIsCapture = false;
+                << (void*)(mContext.HalUcHandle);
+            platform_elite_apis.platform_start_stream(mContext.HalUcHandle, false);
+           mContext.mIsConfigured = true;
+           mContext.mIsCapture = false;
         }
-        platform_elite_apis.platform_stream_write(this->HalUcHandle, buffer, frameCount);
+        platform_elite_apis.platform_stream_write(mContext.HalUcHandle, buffer, frameCount);
         *actualFrameCount = frameCount;
     }
 
@@ -228,8 +237,10 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
 void StreamLegacy::shutdown() {
     mIsInitialized = false;
-    if(mIsInput)
-        platform_elite_apis.platform_close_input_stream(this->HalUcHandle);
+    if (!mIsInput)
+        platform_elite_apis.platform_close_output_stream(mContext.HalUcHandle);
+	else
+        platform_elite_apis.platform_close_input_stream(mContext.HalUcHandle);
 }
 
 
@@ -254,6 +265,16 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamOutLegacy::createNewStream(
         context, metadata));
 }
 
+ndk::ScopedAStatus StreamOutLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                    int32_t* flags, int32_t* bufferSizeFrames){
+
+    int32_t _ret = platform_elite_apis.platform_configure_mmap_playback(getContext().HalUcHandle,fd,burstSizeFrames,flags,bufferSizeFrames);
+    if(_ret<0){
+        LOG(ERROR) << __func__ << " :something wrong with create_mmap_buffer, ret:"<<_ret;
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
 StreamInLegacy::StreamInLegacy(StreamContext&& context, const SinkMetadata& sinkMetadata,
                                  const std::vector<MicrophoneInfo>& microphones)
     : StreamIn(std::move(context), microphones),
@@ -276,5 +297,14 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamInLegacy::createNewStream(
         context, metadata));
 }
 
+ndk::ScopedAStatus StreamInLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
+                                                    int32_t* flags, int32_t* bufferSizeFrames){
+
+    int32_t _ret = platform_elite_apis.platform_configure_mmap_record(getContext().HalUcHandle,fd,burstSizeFrames,flags,bufferSizeFrames);
+    if(_ret<0){
+        LOG(ERROR) << __func__ << " : something wrong with create_mmap_buffer, ret:"<<_ret;
+    }
+    return ndk::ScopedAStatus::ok();
+}
 
 }  // namespace aidl::android::hardware::audio::core

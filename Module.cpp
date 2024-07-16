@@ -230,12 +230,7 @@ ndk::ScopedAStatus Module::createStreamContext(
         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
     const auto& flags = portConfigIt->flags.value();
-    if ((flags.getTag() == AudioIoFlags::Tag::input &&
-         !isBitPositionFlagSet(flags.get<AudioIoFlags::Tag::input>(),
-                               AudioInputFlags::MMAP_NOIRQ)) ||
-        (flags.getTag() == AudioIoFlags::Tag::output &&
-         !isBitPositionFlagSet(flags.get<AudioIoFlags::Tag::output>(),
-                               AudioOutputFlags::MMAP_NOIRQ))) {
+
         StreamContext::DebugParameters params{mDebug.streamTransientStateDelayMs,
                                               mVendorDebug.forceTransientBurst,
                                               mVendorDebug.forceSynchronousDrain};
@@ -260,12 +255,8 @@ ndk::ScopedAStatus Module::createStreamContext(
 
             out_context->inAudioPortConfig = portConfigIt1;
             out_context->inAudioDevices = connectedDevices1;
-        } else {
+        } else
             return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
-        }
-    } else {
-        // TODO: Implement simulation of MMAP buffer allocation
-    }
     return ndk::ScopedAStatus::ok();
 }
 
@@ -912,6 +903,22 @@ ndk::ScopedAStatus Module::openInputStream(const OpenInputStreamArguments& in_ar
         RETURN_STATUS_IF_ERROR(
                 streamWrapper.setConnectedDevices(findConnectedDevices(in_args.portConfigId)));
     }
+    if  (port->flags.getTag() == AudioIoFlags::Tag::input &&
+         isBitPositionFlagSet(port->flags.get<AudioIoFlags::Tag::input>(),
+                               AudioInputFlags::MMAP_NOIRQ)) { //define hasOutputMMapFlag or check for mmap flags some other way
+         int32_t fd, mmapFlags, bufferSizeFrames;
+         int64_t burstSizeFrames;
+         LOG(INFO) << __func__ << ": prasanna: inside mmap in configure";
+         RETURN_STATUS_IF_ERROR(stream->configureMMapStream(&fd, &burstSizeFrames, &mmapFlags,
+                                                                  &bufferSizeFrames));
+         _aidl_return->desc.audio.set<StreamDescriptor::AudioBuffer::Tag::mmap>();
+         auto& mmapRef = _aidl_return->desc.audio
+                                 .get<StreamDescriptor::AudioBuffer::Tag::mmap>();
+         mmapRef.sharedMemory.fd = ndk::ScopedFileDescriptor{fd};
+         mmapRef.burstSizeFrames = burstSizeFrames;
+         mmapRef.flags = mmapFlags;
+         _aidl_return->desc.bufferSizeFrames = bufferSizeFrames;
+    }
     auto streamBinder = streamWrapper.getBinder();
     AIBinder_setMinSchedulerPolicy(streamBinder.get(), SCHED_NORMAL, ANDROID_PRIORITY_AUDIO);
     AIBinder_setInheritRt(streamBinder.get(), true);
@@ -958,6 +965,22 @@ ndk::ScopedAStatus Module::openOutputStream(const OpenOutputStreamArguments& in_
     if (auto patchIt = mPatches.find(in_args.portConfigId); patchIt != mPatches.end()) {
         RETURN_STATUS_IF_ERROR(
                 streamWrapper.setConnectedDevices(findConnectedDevices(in_args.portConfigId)));
+    }
+    if  (port->flags.getTag() == AudioIoFlags::Tag::output &&
+         isBitPositionFlagSet(port->flags.get<AudioIoFlags::Tag::output>(),
+                               AudioOutputFlags::MMAP_NOIRQ)) { //define hasOutputMMapFlag or check for mmap flags some other way
+         int32_t fd, mmapFlags, bufferSizeFrames;
+         int64_t burstSizeFrames;
+         LOG(INFO) << __func__ << ": prasanna: inside mmap configure";
+         RETURN_STATUS_IF_ERROR(stream->configureMMapStream(&fd, &burstSizeFrames, &mmapFlags,
+                                                                  &bufferSizeFrames));
+         _aidl_return->desc.audio.set<StreamDescriptor::AudioBuffer::Tag::mmap>();
+         auto& mmapRef = _aidl_return->desc.audio
+                                 .get<StreamDescriptor::AudioBuffer::Tag::mmap>();
+         mmapRef.sharedMemory.fd = ndk::ScopedFileDescriptor{fd};
+         mmapRef.burstSizeFrames = burstSizeFrames;
+         mmapRef.flags = mmapFlags;
+         _aidl_return->desc.bufferSizeFrames = bufferSizeFrames;
     }
     auto streamBinder = streamWrapper.getBinder();
     AIBinder_setMinSchedulerPolicy(streamBinder.get(), SCHED_NORMAL, ANDROID_PRIORITY_AUDIO);
