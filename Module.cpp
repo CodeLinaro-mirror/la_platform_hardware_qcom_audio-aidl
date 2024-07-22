@@ -29,6 +29,7 @@
 #include <android-base/logging.h>
 #include <android/binder_ibinder_platform.h>
 #include <error/expected_utils.h>
+#include <aidl/qti/audio/core/VString.h>
 
 #include "core-impl/Configuration.h"
 #include "core-impl/Module.h"
@@ -39,6 +40,7 @@
 #include "core-impl/ModuleUsb.h"
 #include "core-impl/SoundDose.h"
 #include "core-impl/utils.h"
+#include <audio_hw.h>
 
 using aidl::android::hardware::audio::common::frameCountFromDurationMs;
 using aidl::android::hardware::audio::common::getFrameSizeInBytes;
@@ -72,6 +74,19 @@ using aidl::android::media::audio::common::PcmType;
 namespace aidl::android::hardware::audio::core {
 
 namespace {
+
+std::string getkvPairsForVendorParameter(const std::vector<VendorParameter>& param){
+    std::string str="";
+    std::optional<::aidl::qti::audio::core::VString> parcel;
+    for (const auto& p : param) {
+        if (p.ext.getParcelable(&parcel) == STATUS_OK && parcel.has_value()) {
+            std::string keyvalue = p.id + "=" + parcel.value().value + ";";
+            str.append(keyvalue);
+        }
+    }
+    return str;
+};
+
 
 inline bool hasDynamicChannelMasks(const std::vector<AudioChannelLayout>& channelMasks) {
     return channelMasks.empty() ||
@@ -1464,8 +1479,19 @@ ndk::ScopedAStatus Module::setVendorParameters(const std::vector<VendorParameter
             }
         } else {
             allParametersKnown = false;
-            LOG(VERBOSE) << __func__ << ": " << mType << ": unrecognized parameter \"" << p.id
-                         << "\"";
+            int ret;
+            std::string kvpairs = getkvPairsForVendorParameter(in_parameters);
+            if (!kvpairs.empty()) {
+                ret = platform_elite_apis.platform_set_params(PARAM_ID_AUD_CNTRL_CONFIG,(void *)kvpairs.c_str());
+                if (ret != 0)
+                {
+                    LOG(ERROR) << __func__ << ": set params failed";
+                }
+            }
+            else {
+                LOG(VERBOSE) << __func__ << ": " << mType << ": unrecognized parameter \"" << p.id
+                             << "\"";
+            }
         }
     }
     if (allParametersKnown) return ndk::ScopedAStatus::ok();
