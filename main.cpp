@@ -146,7 +146,8 @@ int load_platform_elite_library(void)
         goto RET_FAILURE;
     }
     if(rc = !(platform_elite_apis.platform_configure_mmap_playback =
-        (int (*)(void *, int32_t*, int64_t*, int32_t* , int32_t*))dlsym(libEliteHandle, "platform_configure_mmap_playback"))) {
+        (int (*)(void *, int32_t*, int64_t*, int32_t* , int32_t*))
+            dlsym(libEliteHandle, "platform_configure_mmap_playback"))) {
         LOG(ERROR) << __func__ << "Failed to find : " << "platform_configure_mmap_playback";
         goto RET_FAILURE;
     }
@@ -157,12 +158,14 @@ int load_platform_elite_library(void)
     }
 
     if(rc = !(platform_elite_apis.platform_configure_mmap_record =
-        (int (*)(void *, int32_t*, int64_t*, int32_t* , int32_t*))dlsym(libEliteHandle, "platform_configure_mmap_record"))) {
+        (int (*)(void *, int32_t*, int64_t*, int32_t* , int32_t*))
+            dlsym(libEliteHandle, "platform_configure_mmap_record"))) {
         LOG(ERROR) << __func__ << "Failed to find : " << "platform_configure_mmap_record";
         goto RET_FAILURE;
     }
     if(rc = !(platform_elite_apis.platform_in_get_mmap_position =
-        (int (*)(void*,int64_t*, int64_t*))dlsym(libEliteHandle, "platform_in_get_mmap_position"))) {
+        (int (*)(void*,int64_t*, int64_t*))
+            dlsym(libEliteHandle, "platform_in_get_mmap_position"))) {
         LOG(ERROR) << __func__ << "Failed to find : " << "platform_in_get_mmap_position";
         goto RET_FAILURE;
     }
@@ -182,6 +185,18 @@ int load_platform_elite_library(void)
     if(rc = !(platform_elite_apis.platform_set_params =
         (int (*)(platform_param_id_t, void*))dlsym(libEliteHandle, "platform_set_params"))) {
         LOG(ERROR) << __func__ << "Failed to find : " << "platform_set_params";
+        goto RET_FAILURE;
+    }
+
+    if(rc = !(platform_elite_apis.platform_out_get_latency =
+        (int (*)(int,audio_format_t,uint,uint))dlsym(libEliteHandle, "platform_out_get_latency"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_out_get_latency";
+        goto RET_FAILURE;
+    }
+    if(rc = !(platform_elite_apis.platform_in_get_latency =
+        (int (*)(int,audio_format_t,uint,uint,bool))
+            dlsym(libEliteHandle, "platform_in_get_latency"))) {
+        LOG(ERROR) << __func__ << "Failed to find : " << "platform_in_get_latency";
         goto RET_FAILURE;
     }
 

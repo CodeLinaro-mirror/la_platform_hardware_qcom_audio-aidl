@@ -34,6 +34,8 @@
 #include <audio_hw.h>
 #include <media/AidlConversionCppNdk.h>
 
+#include "core-impl/Platform.h"
+
 using aidl::android::hardware::audio::common::SinkMetadata;
 using aidl::android::hardware::audio::common::SourceMetadata;
 using aidl::android::media::audio::common::AudioOffloadInfo;
@@ -97,10 +99,32 @@ int ModulePrimary::setPortConfig(const AudioPortConfig& ReqPortConfig)
     return result;
 }
 
-int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig&) {
-    // 85 ms is chosen considering 4096 frames @ 48 kHz. This is the value which allows
-    // the virtual Android device implementation to pass CTS. Hardware implementations
-    // should have significantly lower latency.
+int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig& mixPortConfig) {
+
+    uint32_t latency = 0;
+    auto mPlatform = Platform::getInstance();
+    auto flags = mixPortConfig.flags;
+    if (flags.value().getTag() == AudioIoFlags::Tag::output){
+        const auto ch_mask =
+                    mPlatform.getHalOutChannelLayout(mixPortConfig.channelMask.value());
+        const auto sample_rate = mixPortConfig.sampleRate.value().value;
+        const auto format = mPlatform.getHalFormatId(mixPortConfig.format.value());
+        latency = platform_elite_apis.platform_out_get_latency(
+                            mPlatform.opflagconverter(mixPortConfig),
+                                format,ch_mask,sample_rate);
+    }
+    else{
+        const auto ch_mask =
+                    mPlatform.getHalInChannelLayout(mixPortConfig.channelMask.value());
+        const auto sample_rate = mixPortConfig.sampleRate.value().value;
+        const auto format = mPlatform.getHalFormatId(mixPortConfig.format.value());
+        latency = platform_elite_apis.platform_in_get_latency(
+                mPlatform.inpflagconverter(mixPortConfig), format, ch_mask, sample_rate, true);
+    }
+
+    LOG(DEBUG) << __func__  << __LINE__ << ": latency = " << latency;
+    if(latency)
+        return latency;
     static constexpr int32_t kLatencyMs = 85;
     return kLatencyMs;
 }

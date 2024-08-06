@@ -488,6 +488,12 @@ audio_input_flags_t Platform::inpflagconverter(
         {
             return AUDIO_INPUT_FLAG_RAW;
         }
+        else if (inFlags == (FastInputFlags|RawInputFlags))
+        {
+            return static_cast<audio_input_flags_t>(
+                static_cast<int>(AUDIO_INPUT_FLAG_FAST)|
+                static_cast<int>(AUDIO_INPUT_FLAG_RAW));
+        }
         else if (inFlags == SyncInputFlags)
         {
             return AUDIO_INPUT_FLAG_SYNC;
