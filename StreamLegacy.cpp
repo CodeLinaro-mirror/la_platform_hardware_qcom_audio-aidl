@@ -202,11 +202,11 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
         if((pcm_config_in.period_size > 0) && (pcm_config_in.period_count > 0)
                 && (frameCount > pcm_config_in.period_size)) {
-            frameCount = frameCount/pcm_config_in.period_size;
-            if(frameCount > (pcm_config_in.period_count/2)) {
-                frameCount = pcm_config_in.period_count/2;
+            uint32_t periodCount = frameCount/pcm_config_in.period_size;
+            if(periodCount > (pcm_config_in.period_count/2)) {
+                periodCount = pcm_config_in.period_count/2;
             }
-            frameCount *= pcm_config_in.period_size * frameSize;
+            frameCount = periodCount * pcm_config_in.period_size;
         }
 
         int read_bytes = platform_elite_apis.platform_stream_read(
