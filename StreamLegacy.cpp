@@ -37,7 +37,8 @@ using aidl::android::media::audio::common::MicrophoneInfo;
 
 namespace aidl::android::hardware::audio::core {
 
-StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
+StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata,
+                                 const std::vector<AudioDevice>& devices)
     : StreamCommonImpl(context, metadata),
       mBufferSizeFrames(getContext().getBufferSizeInFrames()),
       mFrameSizeBytes(getContext().getFrameSize()),
@@ -48,13 +49,11 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
     if (!mIsInput)
         mPlatform.getUsecaseRender(
                             *(getContext().inAudioPortConfig),
-                            getContext().inAudioDevices,
-                        &mContext.HalUcHandle);
+                            devices, &mContext.HalUcHandle);
     else
         mPlatform.getUsecaseCapture(
                         *(getContext().inAudioPortConfig),
-                        getContext().inAudioDevices,
-                        metadata,&mContext.HalUcHandle);
+                        devices, metadata, &mContext.HalUcHandle);
 }
 
 ::android::status_t StreamLegacy::init() {
@@ -255,6 +254,9 @@ StreamSwitcher::DeviceSwitchBehavior StreamOutLegacy::switchCurrentStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices){
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
+    if (devices.empty())
+        return DeviceSwitchBehavior::SWITCH_TO_STUB_STREAM;
+
     return isStubStream() ? DeviceSwitchBehavior::CREATE_NEW_STREAM :
         DeviceSwitchBehavior::USE_CURRENT_STREAM;
 }
@@ -262,7 +264,7 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamOutLegacy::createNewStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices,
         StreamContext* context, const Metadata& metadata){
     return std::unique_ptr<StreamCommonInterfaceEx>(new InnerStreamWrapper<StreamLegacy>(
-        context, metadata));
+        context, metadata, devices));
 }
 
 ndk::ScopedAStatus StreamOutLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
@@ -286,6 +288,9 @@ StreamSwitcher::DeviceSwitchBehavior StreamInLegacy::switchCurrentStream(
     LOG(DEBUG) << __func__;
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
+    if (devices.empty())
+        return DeviceSwitchBehavior::SWITCH_TO_STUB_STREAM;
+        
     return isStubStream() ? DeviceSwitchBehavior::CREATE_NEW_STREAM :
         DeviceSwitchBehavior::USE_CURRENT_STREAM;
 }
@@ -294,7 +299,7 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamInLegacy::createNewStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices,
         StreamContext* context, const Metadata& metadata) {
     return std::unique_ptr<StreamCommonInterfaceEx>(new InnerStreamWrapper<StreamLegacy>(
-        context, metadata));
+        context, metadata, devices));
 }
 
 ndk::ScopedAStatus StreamInLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
