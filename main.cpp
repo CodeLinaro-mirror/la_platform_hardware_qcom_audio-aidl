@@ -46,6 +46,8 @@ using aidl::android::hardware::audio::core::Config;
 using aidl::android::hardware::audio::core::Module;
 using aidl::android::hardware::audio::core::internal::AudioPolicyConfigXmlConverter;
 
+extern int platform_elite_configured;
+
 namespace {
 
 ChildInterface<Module> createModule(const std::string& name,
@@ -244,6 +246,12 @@ int main() {
         if (auto instance = createModule(name, std::move(configPair.second)); instance) {
             moduleInstances.push_back(std::move(instance));
         }
+    }
+
+    if(platform_elite_configured == 0)
+    {
+        platform_elite_apis.platform_arch_init(1);
+        platform_elite_configured = 1;
     }
 
     ABinderProcess_joinThreadPool();
