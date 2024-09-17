@@ -252,6 +252,9 @@ StreamOutLegacy::StreamOutLegacy(StreamContext&& context, const SourceMetadata& 
 
 StreamSwitcher::DeviceSwitchBehavior StreamOutLegacy::switchCurrentStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices){
+    LOG(DEBUG) << __func__;
+    if (devices.empty())
+        return DeviceSwitchBehavior::USE_CURRENT_STREAM;
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
     if (devices.empty())
@@ -286,6 +289,8 @@ StreamInLegacy::StreamInLegacy(StreamContext&& context, const SinkMetadata& sink
 StreamSwitcher::DeviceSwitchBehavior StreamInLegacy::switchCurrentStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices) {
     LOG(DEBUG) << __func__;
+    if (devices.empty())
+        return DeviceSwitchBehavior::USE_CURRENT_STREAM;
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
     if (devices.empty())
