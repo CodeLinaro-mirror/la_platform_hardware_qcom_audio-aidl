@@ -28,7 +28,8 @@ namespace aidl::android::hardware::audio::core {
 
 class StreamLegacy : public StreamCommonImpl {
   public:
-    StreamLegacy(StreamContext* context, const Metadata& metadata);
+    StreamLegacy(StreamContext* context, const Metadata& metadata,
+         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices);
 
     // Methods of 'DriverInterface'.
     ::android::status_t init() override;

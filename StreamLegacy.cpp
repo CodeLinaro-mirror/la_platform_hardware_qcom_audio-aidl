@@ -37,7 +37,8 @@ using aidl::android::media::audio::common::MicrophoneInfo;
 
 namespace aidl::android::hardware::audio::core {
 
-StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
+StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata,
+                                 const std::vector<AudioDevice>& devices)
     : StreamCommonImpl(context, metadata),
       mBufferSizeFrames(getContext().getBufferSizeInFrames()),
       mFrameSizeBytes(getContext().getFrameSize()),
@@ -48,13 +49,11 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
     if (!mIsInput)
         mPlatform.getUsecaseRender(
                             *(getContext().inAudioPortConfig),
-                            getContext().inAudioDevices,
-                        &mContext.HalUcHandle);
+                            devices, &mContext.HalUcHandle);
     else
         mPlatform.getUsecaseCapture(
                         *(getContext().inAudioPortConfig),
-                        getContext().inAudioDevices,
-                        metadata,&mContext.HalUcHandle);
+                        devices, metadata, &mContext.HalUcHandle);
 }
 
 ::android::status_t StreamLegacy::init() {
@@ -202,11 +201,11 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata)
 
         if((pcm_config_in.period_size > 0) && (pcm_config_in.period_count > 0)
                 && (frameCount > pcm_config_in.period_size)) {
-            frameCount = frameCount/pcm_config_in.period_size;
-            if(frameCount > (pcm_config_in.period_count/2)) {
-                frameCount = pcm_config_in.period_count/2;
+            uint32_t periodCount = frameCount/pcm_config_in.period_size;
+            if(periodCount > (pcm_config_in.period_count/2)) {
+                periodCount = pcm_config_in.period_count/2;
             }
-            frameCount *= pcm_config_in.period_size * frameSize;
+            frameCount = periodCount * pcm_config_in.period_size;
         }
 
         int read_bytes = platform_elite_apis.platform_stream_read(
@@ -253,8 +252,14 @@ StreamOutLegacy::StreamOutLegacy(StreamContext&& context, const SourceMetadata& 
 
 StreamSwitcher::DeviceSwitchBehavior StreamOutLegacy::switchCurrentStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices){
+    LOG(DEBUG) << __func__;
+    if (devices.empty())
+        return DeviceSwitchBehavior::USE_CURRENT_STREAM;
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
+    if (devices.empty())
+        return DeviceSwitchBehavior::SWITCH_TO_STUB_STREAM;
+
     return isStubStream() ? DeviceSwitchBehavior::CREATE_NEW_STREAM :
         DeviceSwitchBehavior::USE_CURRENT_STREAM;
 }
@@ -262,7 +267,7 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamOutLegacy::createNewStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices,
         StreamContext* context, const Metadata& metadata){
     return std::unique_ptr<StreamCommonInterfaceEx>(new InnerStreamWrapper<StreamLegacy>(
-        context, metadata));
+        context, metadata, devices));
 }
 
 ndk::ScopedAStatus StreamOutLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,
@@ -284,8 +289,13 @@ StreamInLegacy::StreamInLegacy(StreamContext&& context, const SinkMetadata& sink
 StreamSwitcher::DeviceSwitchBehavior StreamInLegacy::switchCurrentStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices) {
     LOG(DEBUG) << __func__;
+    if (devices.empty())
+        return DeviceSwitchBehavior::USE_CURRENT_STREAM;
     // This implementation effectively postpones stream creation until
     // receiving the first call to 'setConnectedDevices' with a non-empty list.
+    if (devices.empty())
+        return DeviceSwitchBehavior::SWITCH_TO_STUB_STREAM;
+        
     return isStubStream() ? DeviceSwitchBehavior::CREATE_NEW_STREAM :
         DeviceSwitchBehavior::USE_CURRENT_STREAM;
 }
@@ -294,7 +304,7 @@ std::unique_ptr<StreamCommonInterfaceEx> StreamInLegacy::createNewStream(
         const std::vector<::aidl::android::media::audio::common::AudioDevice>& devices,
         StreamContext* context, const Metadata& metadata) {
     return std::unique_ptr<StreamCommonInterfaceEx>(new InnerStreamWrapper<StreamLegacy>(
-        context, metadata));
+        context, metadata, devices));
 }
 
 ndk::ScopedAStatus StreamInLegacy::configureMMapStream(int32_t* fd, int64_t* burstSizeFrames,

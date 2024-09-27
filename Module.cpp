@@ -1396,8 +1396,9 @@ ndk::ScopedAStatus Module::getMicMute(bool* _aidl_return) {
 }
 
 ndk::ScopedAStatus Module::setMicMute(bool in_mute) {
-    LOG(DEBUG) << __func__ << ": " << mType << ": " << in_mute;
+    LOG(DEBUG) << __func__ << ": " << mType << ": " << in_mute << " Update Platform";
     mMicMute = in_mute;
+    platform_elite_apis.platform_set_params(PARAM_ID_HFP_MICMUTE_CONFIG, (void *)(&in_mute));
     return ndk::ScopedAStatus::ok();
 }
 
