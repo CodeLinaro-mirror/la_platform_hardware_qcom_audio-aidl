@@ -53,6 +53,9 @@ class StreamLegacy : public StreamCommonImpl {
     bool mIsStandby = true;       // Used for validating the state machine logic.
     Platform mPlatform{Platform::getInstance()};
 
+    int64_t mStartTimeNs = 0;
+    long mFramesSinceStart = 0;
+    bool mSkipNextTransfer = false;
 };
 
 class StreamOutLegacy final : public StreamOut, public StreamSwitcher{

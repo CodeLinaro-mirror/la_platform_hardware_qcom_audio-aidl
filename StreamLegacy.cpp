@@ -159,8 +159,9 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata,
     if (!mIsInitialized) {
         LOG(FATAL) << __func__ << ": must not happen for an uninitialized driver";
     }
-    usleep(500);
-
+    mStartTimeNs = ::android::uptimeNanos();
+    mFramesSinceStart = 0;
+    mSkipNextTransfer = false;
     mIsStandby = false;
     return ::android::OK;
 }
@@ -197,6 +198,7 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata,
             LOG(DEBUG) << __func__ <<" frame_size = " << frameSize << " frameCount = "
                 << frameCount<< " period_size = " << pcm_config_in.period_size
                 << " period_count = " << pcm_config_in.period_count;
+
         }
 
         if((pcm_config_in.period_size > 0) && (pcm_config_in.period_count > 0)
@@ -220,15 +222,39 @@ StreamLegacy::StreamLegacy(StreamContext* context, const Metadata& metadata,
             << " actualFrameCount " << actualFrameCount;
 
     }else{
-        if (!mContext.mIsConfigured) {
-            LOG(INFO) << __func__ << " platform_start_stream for handle "
-                << (void*)(mContext.HalUcHandle);
-            platform_elite_apis.platform_start_stream(mContext.HalUcHandle, false);
-           mContext.mIsConfigured = true;
-           mContext.mIsCapture = false;
+
+        if (!mSkipNextTransfer) {
+            if (!mContext.mIsConfigured) {
+                LOG(INFO) << __func__ << " platform_start_stream for handle "
+                    << (void*)(mContext.HalUcHandle);
+                platform_elite_apis.platform_start_stream(mContext.HalUcHandle, false);
+                mContext.mIsConfigured = true;
+                mContext.mIsCapture = false;
+                mFramesSinceStart = 0;
+                mStartTimeNs = ::android::uptimeNanos();
+            }
+            platform_elite_apis.platform_stream_write(mContext.HalUcHandle, buffer, frameCount);
+            *actualFrameCount = frameCount;
+        } else {
+            LOG(DEBUG) << __func__ << ": skipping transfer (" << frameCount << " frames)";
+            *actualFrameCount = frameCount;
+            if (mIsInput) memset(buffer, 0, frameCount * mFrameSizeBytes);
+            mSkipNextTransfer = false;
         }
-        platform_elite_apis.platform_stream_write(mContext.HalUcHandle, buffer, frameCount);
-        *actualFrameCount = frameCount;
+        const long bufferDurationUs = //40ms
+                (*actualFrameCount) * MICROS_PER_SECOND / mContext.getSampleRate();
+        const auto totalDurationUs = //40 ms --> 4096
+                (::android::uptimeNanos() - mStartTimeNs) / NANOS_PER_MICROSECOND;
+        mFramesSinceStart += *actualFrameCount; // 4096
+        const long totalOffsetUs =
+                mFramesSinceStart * MICROS_PER_SECOND / mContext.getSampleRate() - totalDurationUs;
+        if (totalOffsetUs > 0) {
+            const long sleepTimeUs = std::min(totalOffsetUs, bufferDurationUs);
+            LOG(INFO) << __func__ << ": sleeping for " << sleepTimeUs << " us";
+            usleep(sleepTimeUs);
+        } else {
+            mSkipNextTransfer = true;
+        }
     }
 
     return ::android::OK;
